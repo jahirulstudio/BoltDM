@@ -1,0 +1,44 @@
+[jdm] Jahirul Download Manager UI: http://127.0.0.1:16800/
+[jdm] Download folder: /home/hatch/workspace/download-manager/test/downloads
+[jdm] Connections per download: 1
+[aria2] 12/17 04:17:39 [[1;32mNOTICE[0m] Downloading 1 item(s)
+
+12/17 04:17:39 [[1;32mNOTICE[0m] IPv4 RPC: listening on TCP port 16801
+
+12/17 04:17:39 [[1;32mNOTICE[0m] IPv6 RPC: listening on TCP port 16801
+[jdm] aria2c ready (version 1.37.0).
+[aria2] 12/17 04:17:45 [[1;32mNOTICE[0m] Serialized session to '/home/hatch/workspace/download-manager/aria2.session' successfully.
+[aria2] [#3186b4 13MiB/64MiB(21%) CN:1 DL:1.9MiB ETA:25s]
+[#3186b4 15MiB/64MiB(24%) CN:1 DL:1.9MiB ETA:24s]
+[#3186b4 17MiB/64MiB(27%) CN:1 DL:1.9MiB ETA:23s]
+
+12/17 04:17:55 [[1;32mNOTICE[0m] Serialized session to '/home/hatch/workspace/download-manager/aria2.session' successfully.
+[aria2] [#3186b4 19MiB/64MiB(30%) CN:1 DL:1.9MiB ETA:22s]
+[#3186b4 21MiB/64MiB(33%) CN:1 DL:1.9MiB ETA:21s]
+[#3186b4 23MiB/64MiB(36%) CN:1 DL:1.9MiB ETA:20s]
+[#3186b4 25MiB/64MiB(39%) CN:1 DL:1.9MiB ETA:19s]
+[#3186b4 27MiB/64MiB(42%) CN:1 DL:1.9MiB ETA:18s]
+[#3186b4 29MiB/64MiB(46%) CN:1 DL:1.9MiB ETA:17s]
+[#3186b4 31MiB/64MiB(49%) CN:1 DL:1.9MiB ETA:16s]
+[#3186b4 33MiB/64MiB(52%) CN:1 DL:1.9MiB ETA:15s]
+[#3186b4 35MiB/64MiB(55%) CN:1 DL:1.9MiB ETA:14s]
+[#3186b4 37MiB/64MiB(58%) CN:1 DL:1.9MiB ETA:13s]
+[#3186b4 39MiB/64MiB(61%) CN:1 DL:1.9MiB ETA:12s]
+[#3186b4 41MiB/64MiB(64%) CN:1 DL:1.9MiB ETA:11s]
+[#3186b4 43MiB/64MiB(67%) CN:1 DL:1.9MiB ETA:10s]
+[#3186b4 45MiB/64MiB(71%) CN:1 DL:1.9MiB ETA:9s]
+[#3186b4 47MiB/64MiB(74%) CN:1 DL:1.9MiB ETA:8s]
+[#3186b4 49MiB/64MiB(77%) CN:1 DL:1.9MiB ETA:7s]
+[#3186b4 51MiB/64MiB(80%) CN:1 DL:1.9MiB ETA:6s]
+[#3186b4 53MiB/64MiB(83%) CN:1 DL:1.9MiB ETA:5s]
+[#3186b4 55MiB/64MiB(86%) CN:1 DL:1.9MiB ETA:4s]
+[#3186b4 57MiB/64MiB(89%) CN:1 DL:1.9MiB ETA:3s]
+[#3186b4 59MiB/64MiB(92%) CN:1 DL:1.9MiB ETA:2s]
+[#3186b4 61MiB/64MiB(96%) CN:1 DL:1.9MiB ETA:1s]
+[#3186b4 63MiB/64MiB(99%) CN:1 DL:1.9MiB]
+
+12/17 04:18:19 [[1;32mNOTICE[0m] Download complete: /home/hatch/workspace/download-manager/test/downloads/test-resume.bin
+[aria2] 12/17 04:18:21 [[1;32mNOTICE[0m] Serialized session to '/home/hatch/workspace/download-manager/aria2.session' successfully.
+[aria2] 12/17 04:18:22 [[1;32mNOTICE[0m] Serialized session to '/home/hatch/workspace/download-manager/aria2.session' successfully.
+[aria2] 12/17 04:18:25 [[1;32mNOTICE[0m] 3 second(s) has passed. Stopping application.
+[aria2] 12/17 04:18:25 [[1;32mNOTICE[0m] Emergency shutdown sequence commencing...

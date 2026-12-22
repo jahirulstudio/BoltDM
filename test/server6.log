@@ -1,0 +1,72 @@
+[jdm] Server error: listen EADDRINUSE: address already in use 127.0.0.1:16800
+[jdm] Port 16800 busy, retrying (1/10)...
+[aria2] 12/17 04:18:48 [[1;31mERROR[0m] IPv4 RPC: failed to bind TCP port 16801
+Exception: [SocketCore.cc:312] errorCode=1 Failed to bind a socket, cause: Address already in use
+
+12/17 04:18:48 [[1;31mERROR[0m] IPv6 RPC: failed to bind TCP port 16801
+Exception: [SocketCore.cc:312] errorCode=1 Failed to bind a socket, cause: Address already in use
+
+12/17 04:18:48 [[1;31mERROR[0m] Exception caught
+Exception: [DownloadEngineFactory.cc:219] errorCode=1 Failed to setup RPC server.
+[jdm] aria2c exited unexpectedly (code 1).
+[jdm] Retrying aria2c start (1/6)...
+[jdm] Server error: listen EADDRINUSE: address already in use 127.0.0.1:16800
+[jdm] Port 16800 busy, retrying (2/10)...
+[jdm] Server error: listen EADDRINUSE: address already in use 127.0.0.1:16800
+[jdm] Port 16800 busy, retrying (3/10)...
+[aria2] 12/17 04:18:49 [[1;31mERROR[0m] IPv4 RPC: failed to bind TCP port 16801
+Exception: [SocketCore.cc:312] errorCode=1 Failed to bind a socket, cause: Address already in use
+[aria2] 12/17 04:18:49 [[1;31mERROR[0m] IPv6 RPC: failed to bind TCP port 16801
+Exception: [SocketCore.cc:312] errorCode=1 Failed to bind a socket, cause: Address already in use
+
+12/17 04:18:49 [[1;31mERROR[0m] Exception caught
+Exception: [DownloadEngineFactory.cc:219] errorCode=1 Failed to setup RPC server.
+[jdm] aria2c exited unexpectedly (code 1).
+[jdm] Retrying aria2c start (2/6)...
+[jdm] Server error: listen EADDRINUSE: address already in use 127.0.0.1:16800
+[jdm] Port 16800 busy, retrying (4/10)...
+[jdm] Server error: listen EADDRINUSE: address already in use 127.0.0.1:16800
+[jdm] Port 16800 busy, retrying (5/10)...
+[aria2] 12/17 04:18:50 [[1;31mERROR[0m] IPv4 RPC: failed to bind TCP port 16801
+Exception: [SocketCore.cc:312] errorCode=1 Failed to bind a socket, cause: Address already in use
+[aria2] 12/17 04:18:50 [[1;31mERROR[0m] IPv6 RPC: failed to bind TCP port 16801
+Exception: [SocketCore.cc:312] errorCode=1 Failed to bind a socket, cause: Address already in use
+
+12/17 04:18:50 [[1;31mERROR[0m] Exception caught
+Exception: [DownloadEngineFactory.cc:219] errorCode=1 Failed to setup RPC server.
+[jdm] aria2c exited unexpectedly (code 1).
+[jdm] Retrying aria2c start (3/6)...
+[jdm] Server error: listen EADDRINUSE: address already in use 127.0.0.1:16800
+[jdm] Port 16800 busy, retrying (6/10)...
+[jdm] Server error: listen EADDRINUSE: address already in use 127.0.0.1:16800
+[jdm] Port 16800 busy, retrying (7/10)...
+[aria2] 12/17 04:18:51 [[1;32mNOTICE[0m] IPv4 RPC: listening on TCP port 16801
+[aria2] 12/17 04:18:51 [[1;32mNOTICE[0m] IPv6 RPC: listening on TCP port 16801
+[jdm] aria2c ready (version 1.37.0).
+[jdm] Jahirul Download Manager UI: http://127.0.0.1:16800/
+[jdm] Download folder: /home/hatch/workspace/download-manager/test/downloads
+[jdm] Connections per download: 16
+[jdm] Jahirul Download Manager UI: http://127.0.0.1:16800/
+[jdm] Download folder: /home/hatch/workspace/download-manager/test/downloads
+[jdm] Connections per download: 16
+[jdm] Jahirul Download Manager UI: http://127.0.0.1:16800/
+[jdm] Download folder: /home/hatch/workspace/download-manager/test/downloads
+[jdm] Connections per download: 16
+[jdm] Jahirul Download Manager UI: http://127.0.0.1:16800/
+[jdm] Download folder: /home/hatch/workspace/download-manager/test/downloads
+[jdm] Connections per download: 16
+[jdm] Jahirul Download Manager UI: http://127.0.0.1:16800/
+[jdm] Download folder: /home/hatch/workspace/download-manager/test/downloads
+[jdm] Connections per download: 16
+[jdm] Jahirul Download Manager UI: http://127.0.0.1:16800/
+[jdm] Download folder: /home/hatch/workspace/download-manager/test/downloads
+[jdm] Connections per download: 16
+[jdm] Jahirul Download Manager UI: http://127.0.0.1:16800/
+[jdm] Download folder: /home/hatch/workspace/download-manager/test/downloads
+[jdm] Connections per download: 16
+[jdm] Jahirul Download Manager UI: http://127.0.0.1:16800/
+[jdm] Download folder: /home/hatch/workspace/download-manager/test/downloads
+[jdm] Connections per download: 16
+[jdm] aria2c ready (version 1.37.0).
+[aria2] 12/17 04:18:56 [[1;32mNOTICE[0m] Serialized session to '/home/hatch/workspace/download-manager/aria2.session' successfully.
+[aria2] 12/17 04:18:57 [[1;32mNOTICE[0m] Serialized session to '/home/hatch/workspace/download-manager/aria2.session' successfully.

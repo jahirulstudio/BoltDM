@@ -1,0 +1,15 @@
+signing/
+package*/
+installer/BoltDM-Setup.exe
+installer/boltdm-extension.crx
+exe/BoltDM.exe
+exe/JahirulDM.exe
+exe/assets/aria2c.exe
+exe/assets/yt-dlp.exe
+exe/assets/ffmpeg.exe
+bin/
+build-tmp/
+tmp/
+aria2.session
+config.json
+*.zip

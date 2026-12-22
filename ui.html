@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jahirul Download Manager</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #121212;
+    color: #ececec;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 20px 16px 40px; }
+  header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding-bottom: 14px; border-bottom: 1px solid #2c2c2c; margin-bottom: 16px;
+  }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  .total-speed { color: #bdbdbd; }
+  .total-speed strong { color: #ececec; font-weight: 600; }
+  header .spacer { flex: 1; }
+  button {
+    background: #2a2a2a; color: #ececec; border: 1px solid #3d3d3d;
+    border-radius: 6px; padding: 7px 14px; font-size: 14px; cursor: pointer;
+  }
+  button:hover { background: #363636; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button.primary { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+  button.primary:hover { background: #2f6ff0; }
+  button.danger { background: #3a2222; border-color: #5a3030; }
+  button.danger:hover { background: #472929; }
+  input[type="text"], input[type="number"] {
+    background: #1c1c1c; color: #ececec; border: 1px solid #3d3d3d;
+    border-radius: 6px; padding: 8px 10px; font-size: 14px;
+  }
+  input:focus { outline: none; border-color: #2563eb; }
+  .add-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .add-row input { flex: 1; }
+  .settings-row {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    background: #1a1a1a; border: 1px solid #2c2c2c; border-radius: 8px;
+    padding: 12px; margin-bottom: 16px;
+  }
+  .settings-row label { color: #bdbdbd; display: flex; align-items: center; gap: 6px; }
+  .settings-row input[type="text"] { width: 300px; max-width: 60vw; }
+  .settings-row input[type="number"] { width: 70px; }
+  .message { min-height: 20px; margin-bottom: 10px; color: #9ec5ff; }
+  .message.error { color: #ff9d9d; }
+  .item {
+    background: #1a1a1a; border: 1px solid #2c2c2c; border-radius: 8px;
+    padding: 12px; margin-bottom: 10px;
+  }
+  .item-top { display: flex; align-items: baseline; gap: 10px; }
+  .item-name { font-weight: 600; word-break: break-all; flex: 1; }
+  .item-status { color: #bdbdbd; text-transform: capitalize; white-space: nowrap; }
+  .item-status.active { color: #7ee2a0; }
+  .item-status.error { color: #ff9d9d; }
+  .item-status.complete { color: #9ec5ff; }
+  .progress {
+    height: 8px; background: #2c2c2c; border-radius: 4px;
+    overflow: hidden; margin: 10px 0 8px;
+  }
+  .progress-fill { height: 100%; background: #2563eb; width: 0%; transition: width 0.4s ease; }
+  .progress-fill.complete { background: #2f9e5f; }
+  .progress-fill.error { background: #b34040; }
+  .item-meta { color: #bdbdbd; font-size: 13px; }
+  .item-error { color: #ff9d9d; font-size: 13px; margin-top: 4px; word-break: break-all; }
+  .item-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .item-actions button { padding: 5px 12px; font-size: 13px; }
+  .empty { color: #8a8a8a; text-align: center; padding: 32px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Jahirul Download Manager</h1>
+    <div class="total-speed">Total speed: <strong id="totalSpeed">0 B/s</strong></div>
+    <div class="spacer"></div>
+    <button id="shutdownBtn" class="danger" type="button">Shutdown</button>
+  </header>
+
+  <div class="add-row">
+    <input id="urlInput" type="text" placeholder="Paste a download URL" autocomplete="off" spellcheck="false">
+    <button id="addBtn" class="primary" type="button">Add</button>
+  </div>
+
+  <div id="message" class="message"></div>
+
+  <div class="settings-row">
+    <label>Download folder
+      <input id="downloadDir" type="text" autocomplete="off" spellcheck="false">
+    </label>
+    <label>Connections
+      <input id="connections" type="number" min="1" max="32" step="1">
+    </label>
+    <button id="saveSettingsBtn" type="button">Save</button>
+    <label><input id="deleteOnRemove" type="checkbox"> Delete file on remove</label>
+  </div>
+
+  <div id="list"><div class="empty">No downloads yet.</div></div>
+</div>
+
+<script>
+'use strict';
+
+var pollTimer = null;
+
+function el(id) { return document.getElementById(id); }
+
+function showMessage(text, isError) {
+  var box = el('message');
+  box.textContent = text || '';
+  box.className = 'message' + (isError ? ' error' : '');
+}
+
+function formatBytes(bytes) {
+  var n = Number(bytes) || 0;
+  if (n < 1024) return n + ' B';
+  var units = ['KB', 'MB', 'GB', 'TB'];
+  var value = n;
+  var unit = 'B';
+  for (var i = 0; i < units.length; i++) {
+    value = value / 1024;
+    unit = units[i];
+    if (value < 1024) break;
+  }
+  return value.toFixed(value >= 100 ? 0 : 1) + ' ' + unit;
+}
+
+function formatSpeed(bytesPerSecond) {
+  return formatBytes(bytesPerSecond) + '/s';
+}
+
+function formatEta(seconds) {
+  if (seconds === null || seconds === undefined) return '--';
+  var s = Math.max(0, Math.floor(Number(seconds) || 0));
+  var h = Math.floor(s / 3600);
+  var m = Math.floor((s % 3600) / 60);
+  var sec = s % 60;
+  if (h > 0) return h + 'h ' + m + 'm';
+  if (m > 0) return m + 'm ' + sec + 's';
+  return sec + 's';
+}
+
+function api(path, options) {
+  return fetch(path, options).then(function (res) {
+    return res.json().then(function (data) {
+      if (!res.ok) throw new Error(data && data.error ? data.error : 'Request failed (' + res.status + ')');
+      return data;
+    });
+  });
+}
+
+function postJson(path, body) {
+  return api(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+}
+
+function loadSettings() {
+  api('/api/settings').then(function (data) {
+    el('downloadDir').value = data.downloadDir || '';
+    el('connections').value = data.connections || 16;
+  }).catch(function (err) {
+    showMessage(err.message, true);
+  });
+}
+
+function addDownload() {
+  var url = el('urlInput').value.trim();
+  if (!url) {
+    showMessage('Paste a download URL first.', true);
+    return;
+  }
+  el('addBtn').disabled = true;
+  postJson('/api/add', { url: url }).then(function () {
+    el('urlInput').value = '';
+    showMessage('Download added.');
+    refresh();
+  }).catch(function (err) {
+    showMessage(err.message, true);
+  }).then(function () {
+    el('addBtn').disabled = false;
+  });
+}
+
+function saveSettings() {
+  var dir = el('downloadDir').value.trim();
+  var connections = parseInt(el('connections').value, 10);
+  if (!dir) {
+    showMessage('Enter a download folder.', true);
+    return;
+  }
+  if (!connections || connections < 1 || connections > 32) {
+    showMessage('Connections must be between 1 and 32.', true);
+    return;
+  }
+  postJson('/api/settings', { downloadDir: dir, connections: connections }).then(function (data) {
+    el('downloadDir').value = data.downloadDir;
+    el('connections').value = data.connections;
+    showMessage('Settings saved.');
+  }).catch(function (err) {
+    showMessage(err.message, true);
+  });
+}
+
+function doAction(action, gid) {
+  var body = { gid: gid };
+  if (action === 'remove') {
+    if (!window.confirm('Remove this download from the list?')) return;
+    body.deleteFile = el('deleteOnRemove').checked;
+  }
+  postJson('/api/' + action, body).then(function () {
+    refresh();
+  }).catch(function (err) {
+    showMessage(err.message, true);
+  });
+}
+
+function makeButton(text, className, handler) {
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = text;
+  if (className) btn.className = className;
+  btn.addEventListener('click', handler);
+  return btn;
+}
+
+function renderDownloads(downloads) {
+  var list = el('list');
+  list.textContent = '';
+  if (!downloads || !downloads.length) {
+    var empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'No downloads yet.';
+    list.appendChild(empty);
+    return;
+  }
+
+  downloads.forEach(function (d) {
+    var item = document.createElement('div');
+    item.className = 'item';
+
+    var top = document.createElement('div');
+    top.className = 'item-top';
+    var name = document.createElement('div');
+    name.className = 'item-name';
+    name.textContent = d.name || 'download';
+    name.title = d.url || '';
+    var status = document.createElement('div');
+    status.className = 'item-status ' + (d.status || '');
+    status.textContent = d.status || '';
+    top.appendChild(name);
+    top.appendChild(status);
+    item.appendChild(top);
+
+    var total = Number(d.totalLength) || 0;
+    var done = Number(d.completedLength) || 0;
+    var pct = total > 0 ? Math.min(100, (done / total) * 100) : 0;
+
+    var bar = document.createElement('div');
+    bar.className = 'progress';
+    var fill = document.createElement('div');
+    fill.className = 'progress-fill' + (d.status === 'complete' ? ' complete' : d.status === 'error' ? ' error' : '');
+    fill.style.width = pct.toFixed(1) + '%';
+    bar.appendChild(fill);
+    item.appendChild(bar);
+
+    var meta = document.createElement('div');
+    meta.className = 'item-meta';
+    var sizeText = total > 0
+      ? formatBytes(done) + ' of ' + formatBytes(total) + ' (' + pct.toFixed(1) + '%)'
+      : formatBytes(done) + ' downloaded';
+    meta.textContent =
+      sizeText +
+      '  |  ' + formatSpeed(d.downloadSpeed) +
+      '  |  ETA ' + formatEta(d.etaSeconds);
+    item.appendChild(meta);
+
+    if (d.errorMessage) {
+      var errLine = document.createElement('div');
+      errLine.className = 'item-error';
+      errLine.textContent = d.errorMessage;
+      item.appendChild(errLine);
+    }
+
+    var actions = document.createElement('div');
+    actions.className = 'item-actions';
+    if (d.status === 'active' || d.status === 'waiting') {
+      actions.appendChild(makeButton('Pause', '', function () { doAction('pause', d.gid); }));
+    }
+    if (d.status === 'paused') {
+      actions.appendChild(makeButton('Resume', '', function () { doAction('resume', d.gid); }));
+    }
+    actions.appendChild(makeButton('Remove', 'danger', function () { doAction('remove', d.gid); }));
+    item.appendChild(actions);
+
+    list.appendChild(item);
+  });
+}
+
+function refresh() {
+  api('/api/status').then(function (status) {
+    el('totalSpeed').textContent = formatSpeed(status.totalSpeed);
+    if (!status.aria2) {
+      showMessage(status.error || 'aria2c is not running. Downloads are unavailable.', true);
+    }
+  }).catch(function (err) {
+    showMessage('Cannot reach the local server: ' + err.message, true);
+  });
+
+  api('/api/downloads').then(function (data) {
+    renderDownloads(data.downloads || []);
+  }).catch(function (err) {
+    showMessage(err.message, true);
+  });
+}
+
+el('addBtn').addEventListener('click', addDownload);
+el('urlInput').addEventListener('keydown', function (event) {
+  if (event.key === 'Enter') addDownload();
+});
+el('saveSettingsBtn').addEventListener('click', saveSettings);
+el('shutdownBtn').addEventListener('click', function () {
+  if (!window.confirm('Shut down the download manager server?')) return;
+  postJson('/api/shutdown', {}).then(function () {
+    if (pollTimer) clearInterval(pollTimer);
+    showMessage('Server shut down. You can close this tab.');
+  }).catch(function (err) {
+    showMessage(err.message, true);
+  });
+});
+
+loadSettings();
+refresh();
+pollTimer = setInterval(refresh, 1000);
+</script>
+</body>
+</html>

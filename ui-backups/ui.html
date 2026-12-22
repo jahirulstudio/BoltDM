@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoltDM</title>
+<link rel="icon" type="image/png" href="/logo.png">
+<style>
+  @font-face { font-family:"Instrument Sans"; font-weight:400; src:url("/fonts/instrument-sans-400.woff2") format("woff2"); }
+  @font-face { font-family:"Instrument Sans"; font-weight:500; src:url("/fonts/instrument-sans-500.woff2") format("woff2"); }
+  @font-face { font-family:"Instrument Sans"; font-weight:600; src:url("/fonts/instrument-sans-600.woff2") format("woff2"); }
+  @font-face { font-family:"Instrument Sans"; font-weight:700; src:url("/fonts/instrument-sans-700.woff2") format("woff2"); }
+
+  :root, html[data-theme="dark"]{
+    --bg:#000000; --ink:#ffffff; --muted:rgba(235,235,245,.60); --faint:rgba(235,235,245,.42);
+    --accent:#0a84ff; --accent-rgb:10,132,255; --accent-ink:#409cff;
+    --green:#30d158; --green-ink:#30d158;
+    --bar-track:#2c2c2e; --bar-track-border:rgba(255,255,255,.14);
+    --red:#ff453a; --red-ink:#ff6961; --orange-ink:#ff9f0a;
+    --glass:rgba(255,255,255,.09); --glass-strong:rgba(255,255,255,.16);
+    --row:rgba(255,255,255,.055); --track:rgba(120,120,128,.32); --chip:rgba(255,255,255,.08);
+    --stroke:rgba(255,255,255,.24); --stroke-soft:rgba(255,255,255,.10);
+    --rim:rgba(255,255,255,.55); --rim-soft:rgba(255,255,255,.16); --refract:rgba(0,0,0,.18);
+    --shadow:0 30px 70px rgba(0,0,0,.55),0 4px 16px rgba(0,0,0,.4);
+    --float-shadow:0 18px 40px rgba(0,0,0,.5),0 2px 10px rgba(0,0,0,.35);
+    --win-grad:
+      radial-gradient(1100px 620px at 12% -10%, rgba(64,156,255,.34), transparent 60%),
+      radial-gradient(900px 560px at 92% 0%, rgba(48,209,88,.20), transparent 55%),
+      radial-gradient(1000px 700px at 50% 115%, rgba(94,92,230,.26), transparent 60%),
+      linear-gradient(160deg,#101623 0%,#0a0d16 55%,#05070c 100%);
+    --input-bg:rgba(255,255,255,.07);
+  }
+  html[data-theme="light"]{
+    --bg:#f2f2f7; --ink:#000000; --muted:rgba(60,60,67,.60); --faint:rgba(60,60,67,.45);
+    --accent:#007aff; --accent-rgb:0,122,255; --accent-ink:#0062cc;
+    --green:#34c759; --green-ink:#248a3d;
+    --bar-track:#e5e5ea; --bar-track-border:rgba(60,60,67,.18);
+    --red:#ff3b30; --red-ink:#d70015; --orange-ink:#c93400;
+    --glass:rgba(255,255,255,.55); --glass-strong:rgba(255,255,255,.72);
+    --row:rgba(255,255,255,.42); --track:rgba(120,120,128,.20); --chip:rgba(255,255,255,.50);
+    --stroke:rgba(255,255,255,.85); --stroke-soft:rgba(60,60,67,.12);
+    --rim:rgba(255,255,255,.95); --rim-soft:rgba(255,255,255,.55); --refract:rgba(0,60,140,.07);
+    --shadow:0 30px 70px rgba(0,50,120,.20),0 4px 16px rgba(0,50,120,.12);
+    --float-shadow:0 18px 40px rgba(0,50,120,.20),0 2px 10px rgba(0,50,120,.12);
+    --win-grad:
+      radial-gradient(1100px 620px at 12% -10%, rgba(120,190,255,.55), transparent 60%),
+      radial-gradient(900px 560px at 92% 0%, rgba(140,240,180,.45), transparent 55%),
+      radial-gradient(1000px 700px at 50% 115%, rgba(180,170,255,.5), transparent 60%),
+      linear-gradient(160deg,#eef4ff 0%,#f4f6fb 55%,#e9edf6 100%);
+    --input-bg:rgba(255,255,255,.6);
+  }
+
+  * { box-sizing:border-box; }
+  body{
+    margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
+    font-family:"Instrument Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    font-size:14px; line-height:1.45; font-variant-numeric:tabular-nums;
+  }
+  .backdrop{ position:fixed; inset:0; background:var(--win-grad); z-index:-1; }
+  .wrap{ max-width:920px; margin:0 auto; padding:22px 16px 44px; }
+
+  .glass{
+    background:var(--glass);
+    -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%);
+    border-radius:22px;
+    box-shadow:inset 0 1px 0 var(--rim), inset 1px 0 0 var(--rim-soft), inset -1px 0 0 var(--rim-soft),
+      inset 0 0 0 1px var(--refract), var(--shadow);
+  }
+  .glass-sm{
+    background:var(--glass);
+    -webkit-backdrop-filter:blur(16px) saturate(180%); backdrop-filter:blur(16px) saturate(180%);
+    border-radius:16px;
+    box-shadow:inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--refract), var(--float-shadow);
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    .glass, .glass-sm{ background:var(--glass-strong); }
+  }
+
+  header.top{ display:flex; align-items:center; gap:14px; padding:16px 20px; flex-wrap:wrap; }
+  header.top img{ border-radius:11px; }
+  h1{ font-size:19px; font-weight:700; margin:0; letter-spacing:-.01em; }
+  h1 .ver{ color:var(--muted); font-size:12.5px; font-weight:500; margin-left:4px; }
+  .total-speed{ color:var(--muted); font-size:13px; }
+  .total-speed strong{ color:var(--ink); font-weight:700; font-size:17px; }
+  header.top .spacer{ flex:1; }
+  .hint{ color:var(--muted); font-size:12.5px; margin:14px 4px 0; }
+
+  button{
+    font-family:inherit; font-size:13px; font-weight:600; color:var(--ink);
+    background:var(--chip); border:1px solid var(--stroke-soft); border-radius:999px;
+    padding:7px 16px; cursor:pointer; min-height:34px;
+    box-shadow:inset 0 1px 0 var(--rim-soft);
+  }
+  button:hover{ background:var(--glass-strong); }
+  button:disabled{ opacity:.45; cursor:default; }
+  button.primary{ background:var(--accent); border-color:transparent; color:#fff; }
+  button.primary:hover{ background:var(--accent); filter:brightness(1.08); }
+  button.danger-txt{ color:var(--red-ink); }
+  button.small{ padding:5px 13px; min-height:30px; font-size:12.5px; }
+
+  .float-bar{
+    display:flex; align-items:center; gap:2px; width:fit-content; max-width:calc(100% - 8px);
+    margin:16px auto 4px; padding:5px; border-radius:999px; flex-wrap:wrap; justify-content:center;
+  }
+  .float-bar button{ border-color:transparent; background:transparent; box-shadow:none; padding:8px 15px; min-height:38px; }
+  .float-bar button:hover{ background:var(--glass-strong); }
+  .float-bar .sep{ width:1px; height:20px; background:var(--stroke-soft); flex:none; }
+
+  .add-card{ padding:16px 20px; margin-top:14px; }
+  .add-row{ display:flex; gap:8px; }
+  .add-row + .add-row{ margin-top:8px; }
+  input[type="text"], input[type="number"], textarea, select{
+    font-family:inherit; font-size:13.5px; color:var(--ink);
+    background:var(--input-bg); border:1px solid var(--stroke-soft); border-radius:12px;
+    padding:9px 13px; outline:none;
+  }
+  input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shadow:0 0 0 3px rgba(var(--accent-rgb),.25); }
+  .add-row input, .add-row textarea{ flex:1; min-width:0; }
+  .add-row button{ align-self:flex-start; flex:none; }
+  textarea{ resize:vertical; }
+
+  .message{ min-height:20px; margin:12px 4px 0; color:var(--accent-ink); font-size:13px; }
+  .message.error{ color:var(--red-ink); }
+
+  .section-title{ font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin:22px 4px 10px; }
+  .settings-card{ padding:16px 20px; display:flex; gap:12px 18px; align-items:center; flex-wrap:wrap; }
+  .settings-card label{ color:var(--muted); font-size:12.5px; font-weight:600; display:flex; align-items:center; gap:7px; }
+  .settings-card input[type="text"]{ width:280px; max-width:60vw; }
+  .settings-card input[type="number"]{ width:72px; }
+  .check{ display:inline-flex; align-items:center; gap:7px; cursor:pointer; }
+  .check input{ accent-color:var(--green); width:16px; height:16px; }
+
+  .list-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin:22px 4px 10px; }
+  .seg{ display:inline-flex; background:var(--track); border-radius:999px; padding:3px; gap:2px; }
+  .seg button{ border:none; background:transparent; box-shadow:none; padding:6px 13px; min-height:30px; font-size:12.5px; color:var(--muted); }
+  .seg button.on{ background:var(--glass-strong); color:var(--ink); box-shadow:inset 0 1px 0 var(--rim), 0 1px 4px rgba(0,0,0,.18); }
+  .search{ min-width:190px; }
+
+  .item{
+    background:var(--row); border:1px solid var(--stroke-soft); border-radius:18px;
+    padding:14px 16px; margin-bottom:10px;
+    box-shadow:inset 0 1px 0 var(--rim-soft);
+  }
+  .row-top{ display:flex; align-items:baseline; gap:13px; }
+  .item-name{ font-size:14.5px; font-weight:650; word-break:break-all; flex:1; min-width:0; }
+  .pct{ font-size:13px; font-weight:600; margin-left:auto; flex:none; }
+  .chip{
+    flex:none; font-size:11px; font-weight:700; letter-spacing:.03em; text-transform:uppercase;
+    padding:3px 10px; border-radius:999px; background:var(--chip); color:var(--muted);
+    border:1px solid var(--stroke-soft);
+  }
+  .chip.active{ color:var(--green-ink); }
+  .chip.error{ color:var(--red-ink); }
+  .chip.complete{ color:var(--accent-ink); }
+
+  /* Windows 10 style progress bar (locked design) */
+  .bar{
+    position:relative; height:10px; margin:11px 0 9px; border-radius:999px;
+    background:var(--bar-track); border:1px solid var(--bar-track-border); overflow:hidden;
+  }
+  .bar-fill{
+    --glow:.6; --shine-dur:3.6s;
+    position:absolute; inset:0 auto 0 0; width:0%;
+    border-radius:2px 999px 999px 2px;
+    background:linear-gradient(180deg,#5bd45b 0%,#4ccf57 16%,#3ec953 32%,#34c759 48%,#2bb84e 64%,#22a843 80%,#1a9738 92%,#178a2e 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 7px 0 16px -5px rgba(52,199,89,calc(var(--glow)*.55));
+    overflow:hidden; transition:width .5s ease;
+  }
+  .bar-dither{
+    position:absolute; inset:0; pointer-events:none; opacity:.5; mix-blend-mode:overlay;
+    background-image:radial-gradient(rgba(255,255,255,.16) .6px, transparent .7px), radial-gradient(rgba(0,0,0,.14) .6px, transparent .7px);
+    background-size:3px 3px, 3px 3px; background-position:0 0, 1.5px 1.5px;
+  }
+  .bar-shine{
+    position:absolute; top:0; bottom:0; left:0; width:30%; pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);
+    transform:translateX(-130%); animation:bar-shine var(--shine-dur) ease-in-out infinite; will-change:transform;
+  }
+  @keyframes bar-shine{ 0%{transform:translateX(-130%)} 55%{transform:translateX(360%)} 100%{transform:translateX(360%)} }
+  .bar-cap{
+    position:absolute; top:0; right:0; bottom:0; width:13px; max-width:100%; z-index:2;
+    border-radius:999px; pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.16) 42%,rgba(255,255,255,0) 68%,rgba(255,255,255,.10) 100%);
+    transition:opacity .3s ease;
+  }
+  .bar-cap::after{
+    content:""; position:absolute; z-index:-1; top:50%; right:-15px; width:42px; height:36px;
+    border-radius:50%; transform:translateY(-50%);
+    background:radial-gradient(closest-side, rgba(110,240,150,.85) 0%, rgba(52,199,89,.42) 42%, rgba(52,199,89,0) 72%);
+    opacity:var(--glow); pointer-events:none;
+  }
+  .bar-indet{
+    position:absolute; top:0; bottom:0; left:0; width:30%; border-radius:999px;
+    background:linear-gradient(180deg,#5bd45b 0%,#3ec953 32%,#34c759 48%,#22a843 80%,#178a2e 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 0 14px -2px rgba(52,199,89,.55);
+    opacity:0; pointer-events:none; transition:opacity .3s ease; will-change:transform;
+  }
+  .is-connecting .bar-fill{ opacity:0; }
+  .is-connecting .bar-indet{ opacity:1; animation:bar-indet 1.15s ease-in-out infinite alternate; }
+  @keyframes bar-indet{ from{transform:translateX(0)} to{transform:translateX(235%)} }
+  .bar-flash{
+    position:absolute; inset:0; opacity:0; pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(190,255,210,.45));
+  }
+  .flash .bar-flash{ animation:bar-flash .65s ease-out; }
+  @keyframes bar-flash{ 0%{opacity:0} 25%{opacity:1} 100%{opacity:0} }
+  .is-paused .bar-fill{
+    background:linear-gradient(180deg,#c9c9ce 0%,#bdbdc2 30%,#aeaeb4 55%,#9d9da3 80%,#8e8e93 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .is-paused .bar-shine, .is-error .bar-shine, .is-done .bar-shine{ animation:none; opacity:0; }
+  .is-paused .bar-cap, .is-error .bar-cap{ opacity:0; }
+  .is-error .bar-fill{
+    background:linear-gradient(180deg,#ff7a70 0%,#ff5c50 30%,#ff453a 55%,#e8322a 80%,#d70015 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .is-done .bar-cap::after{ opacity:0; }
+  .is-done .bar-fill{ box-shadow:inset 0 1px 0 rgba(255,255,255,.35); }
+  @media (prefers-reduced-motion: reduce){
+    .bar-shine, .bar-indet, .flash .bar-flash{ animation:none !important; }
+    .bar-fill{ transition:none; }
+  }
+
+  .item-meta{ color:var(--muted); font-size:12.5px; }
+  .item-meta .spd{ color:var(--ink); font-weight:700; }
+  .item-path{ color:var(--faint); font-size:12px; margin-top:3px; word-break:break-all; }
+  .item-error{ color:var(--red-ink); font-size:12.5px; margin-top:4px; word-break:break-all; }
+  .item-actions{ display:flex; gap:7px; margin-top:11px; flex-wrap:wrap; }
+  .archive-list{
+    white-space:pre-wrap; font-size:12px; color:var(--muted); background:var(--input-bg);
+    border:1px solid var(--stroke-soft); border-radius:12px; padding:10px; margin-top:9px;
+    max-height:240px; overflow:auto; font-family:inherit;
+  }
+  .empty{ color:var(--muted); text-align:center; padding:34px 0; }
+  footer{ margin-top:24px; padding:16px 20px; color:var(--muted); font-size:12.5px; }
+  footer strong{ color:var(--ink); }
+  footer a{ color:var(--accent-ink); text-decoration:none; font-weight:600; }
+  footer .links{ margin-top:6px; display:flex; gap:16px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<div class="backdrop"></div>
+<div class="wrap">
+  <header class="top glass">
+    <img src="/logo.png" alt="BoltDM" width="42" height="42">
+    <h1>BoltDM<span class="ver" id="appVersion">v2.1.17</span></h1>
+    <div class="total-speed">Total speed <strong id="totalSpeed">0 B/s</strong></div>
+    <div class="spacer"></div>
+    <button id="themeBtn" type="button" title="Light / dark">Theme</button>
+    <button id="shutdownBtn" class="danger-txt" type="button">Shutdown</button>
+  </header>
+
+  <div class="hint">Closing this window does not stop downloads. The manager keeps running from the tray icon near the clock. Browser downloads are caught automatically. On YouTube and other video sites, use the Download button on the video itself to pick a quality.</div>
+
+  <div class="add-card glass">
+    <div class="add-row">
+      <input id="urlInput" type="text" placeholder="Paste a download URL or a YouTube / video page link" autocomplete="off" spellcheck="false">
+      <button id="addBtn" class="primary" type="button">Add</button>
+    </div>
+    <div class="add-row">
+      <textarea id="batchInput" rows="3" placeholder="Many links at once: paste one link per line" autocomplete="off" spellcheck="false"></textarea>
+      <button id="batchBtn" type="button">Add All</button>
+    </div>
+  </div>
+
+  <div class="float-bar glass-sm">
+    <button id="pauseAllBtn" type="button">Pause All</button>
+    <div class="sep"></div>
+    <button id="resumeAllBtn" type="button">Resume All</button>
+    <div class="sep"></div>
+    <button id="clearHistoryBtn" class="danger-txt" type="button" title="Remove finished downloads from this list. Files stay on disk.">Clear History</button>
+  </div>
+
+  <div id="message" class="message"></div>
+
+  <div class="section-title">Settings</div>
+  <div class="settings-card glass">
+    <label>Download folder
+      <input id="downloadDir" type="text" autocomplete="off" spellcheck="false">
+    </label>
+    <label>Connections
+      <input id="connections" type="number" min="1" max="16" step="1">
+    </label>
+    <label>Downloads at once
+      <input id="maxConcurrent" type="number" min="1" max="10" step="1">
+    </label>
+    <button id="saveSettingsBtn" class="primary" type="button">Save</button>
+    <label class="check"><input id="categories" type="checkbox"> Sort into category folders</label>
+    <label class="check"><input id="foldersBySite" type="checkbox"> Folder per website (Magnific, Envato...)</label>
+    <label class="check"><input id="deleteOnRemove" type="checkbox"> Delete file on remove</label>
+  </div>
+
+  <div class="list-head">
+    <div class="section-title" style="margin:0">Downloads</div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <input id="searchInput" class="search" type="text" placeholder="Search downloads" autocomplete="off" spellcheck="false">
+      <div class="seg" id="statusSeg">
+        <button type="button" data-value="" class="on">All</button>
+        <button type="button" data-value="active">Downloading</button>
+        <button type="button" data-value="paused">Paused</button>
+        <button type="button" data-value="complete">Complete</button>
+        <button type="button" data-value="error">Error</button>
+      </div>
+    </div>
+  </div>
+  <div id="list"><div class="empty">No downloads yet.</div></div>
+
+  <footer class="glass">
+    <div>Developed by <strong>Jahirul Islam</strong> (Jahirul Studio)</div>
+    <div class="links">
+      <a href="https://github.com/jahirulstudio" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.facebook.com/jahirulstudio" target="_blank" rel="noopener">Facebook</a>
+      <a href="https://t.me/jahirulstudio" target="_blank" rel="noopener">Telegram</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+'use strict';
+
+var pollTimer = null;
+var statusFilterValue = '';
+var prevStatus = {};
+var flashedAt = {};
+
+function el(id) { return document.getElementById(id); }
+
+/* theme: saved choice wins, else follow the system */
+(function initTheme() {
+  var saved = null;
+  try { saved = localStorage.getItem('boltdm-theme'); } catch (e) {}
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+    document.documentElement.setAttribute('data-theme', 'light');
+  }
+})();
+el('themeBtn').addEventListener('click', function () {
+  var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('boltdm-theme', next); } catch (e) {}
+});
+
+function showMessage(text, isError) {
+  var box = el('message');
+  box.textContent = text || '';
+  box.className = 'message' + (isError ? ' error' : '');
+}
+
+function formatBytes(bytes) {
+  var n = Number(bytes) || 0;
+  if (n < 1024) return n + ' B';
+  var units = ['KB', 'MB', 'GB', 'TB'];
+  var value = n;
+  var unit = 'B';
+  for (var i = 0; i < units.length; i++) {
+    value = value / 1024;
+    unit = units[i];
+    if (value < 1024) break;
+  }
+  return value.toFixed(value >= 100 ? 0 : 1) + ' ' + unit;
+}
+
+function formatSpeed(bytesPerSecond) {
+  return formatBytes(bytesPerSecond) + '/s';
+}
+
+function formatEta(seconds) {
+  if (seconds === null || seconds === undefined) return '--';
+  var s = Math.max(0, Math.floor(Number(seconds) || 0));
+  var h = Math.floor(s / 3600);
+  var m = Math.floor((s % 3600) / 60);
+  var sec = s % 60;
+  if (h > 0) return h + 'h ' + m + 'm';
+  if (m > 0) return m + 'm ' + sec + 's';
+  return sec + 's';
+}
+
+function api(path, options) {
+  return fetch(path, options).then(function (res) {
+    return res.json().then(function (data) {
+      if (!res.ok) throw new Error(data && data.error ? data.error : 'Request failed (' + res.status + ')');
+      return data;
+    });
+  });
+}
+
+function postJson(path, body) {
+  return api(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+}
+
+function loadSettings() {
+  api('/api/settings').then(function (data) {
+    el('downloadDir').value = data.downloadDir || '';
+    el('connections').value = data.connections || 16;
+    el('maxConcurrent').value = data.maxConcurrent || 3;
+    el('categories').checked = !!data.categories;
+    el('foldersBySite').checked = !!data.foldersBySite;
+  }).catch(function (err) {
+    showMessage(err.message, true);
+  });
+}
+
+function addDownload() {
+  var url = el('urlInput').value.trim();
+  if (!url) {
+    showMessage('Paste a download URL first.', true);
+    return;
+  }
+  el('addBtn').disabled = true;
+  postJson('/api/add', { url: url }).then(function (data) {
+    if (data && data.duplicate) {
+      if (window.confirm('This link is already in your download list (' + (data.name || 'download') + '). Download it again anyway?')) {
+        return postJson('/api/add', { url: url, force: true }).then(function () {
+          el('urlInput').value = '';
+          showMessage('Download added.');
+          refresh();
+        });
+      }
+      showMessage('Already in your list. Not added again.');
+      return;
+    }
+    el('urlInput').value = '';
+    showMessage('Download added.');
+    refresh();
+  }).catch(function (err) {
+    showMessage(err.message, true);
+  }).then(function () {
+    el('addBtn').disabled = false;
+  });
+}
+
+function saveSettings() {
+  var dir = el('downloadDir').value.trim();
+  var connections = parseInt(el('connections').value, 10);
+  if (!dir) {
+    showMessage('Enter a download folder.', true);
+    return;
+  }
+  if (!connections || connections < 1 || connections > 16) {
+    showMessage('Connections must be between 1 and 16.', true);
+    return;
+  }
+  postJson('/api/settings', {
+    downloadDir: dir,
+    connections: connections,
+    maxConcurrent: parseInt(el('maxConcurrent').value, 10) || 3,
+    categories: el('categories').checked,
+    foldersBySite: el('foldersBySite').checked
+  }).then(function (data) {
+    el('downloadDir').value = data.downloadDir;
+    el('connections').value = data.connections;
+    el('maxConcurrent').value = data.maxConcurrent;
+    el('categories').checked = !!data.categories;
+    el('foldersBySite').checked = !!data.foldersBySite;
+    showMessage('Settings saved.');
+  }).catch(function (err) {
+    showMessage(err.message, true);
+  });
+}
+
+function doAction(action, gid) {
+  var body = { gid: gid };
+  if (action === 'remove') {
+    if (!window.confirm('Remove this download from the list?')) return;
+    body.deleteFile = el('deleteOnRemove').checked;
+  }
+  postJson('/api/' + action, body).then(function () {
+    refresh();
+  }).catch(function (err) {
+    showMessage(err.message, true);
+  });
+}
+
+function doOpen(action, gid) {
+  postJson('/api/' + action, { gid: gid }).catch(function (err) {
+    showMessage(err.message, true);
+  });
+}
+
+function makeButton(text, className, handler) {
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = text;
+  btn.className = 'small' + (className ? ' ' + className : '');
+  btn.addEventListener('click', handler);
+  return btn;
+}
+
+/* speed-reactive bar values (locked preview formulas) */
+function barVars(speedBps) {
+  var mbps = Math.max(0, Math.min(30, (Number(speedBps) || 0) / (1024 * 1024)));
+  var glow = Math.max(.2, Math.min(1, .35 + (mbps - 10) / 15 * .65));
+  var shine = Math.max(2, Math.min(5.5, 5.5 - (mbps - 10) * .233));
+  return { glow: glow.toFixed(2), shine: shine.toFixed(2) + 's' };
+}
+
+var lastDownloads = [];
+function renderDownloads(downloads) {
+  lastDownloads = downloads || [];
+  var query = (el('searchInput').value || '').toLowerCase();
+  downloads = lastDownloads.filter(function (d) {
+    if (statusFilterValue && d.status !== statusFilterValue) return false;
+    if (query && (d.name || '').toLowerCase().indexOf(query) === -1 && (d.url || '').toLowerCase().indexOf(query) === -1) return false;
+    return true;
+  });
+  var list = el('list');
+  list.textContent = '';
+  if (!downloads.length) {
+    var empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = lastDownloads.length ? 'No downloads match your search.' : 'No downloads yet.';
+    list.appendChild(empty);
+    return;
+  }
+
+  var now = Date.now();
+  downloads.forEach(function (d) {
+    var item = document.createElement('div');
+    item.className = 'item';
+
+    var total = Number(d.totalLength) || 0;
+    var done = Number(d.completedLength) || 0;
+    var pct = Number(d.percent) || 0;
+    if (!pct && total > 0) pct = (done / total) * 100;
+    pct = Math.max(0, Math.min(100, pct));
+    if (d.status === 'complete') pct = 100;
+
+    var connecting = (d.status === 'active' || d.status === 'waiting') && done === 0 && d.phase !== 'merging';
+
+    var top = document.createElement('div');
+    top.className = 'row-top';
+    var name = document.createElement('div');
+    name.className = 'item-name';
+    name.textContent = d.name || 'download';
+    name.title = d.url || '';
+    var chip = document.createElement('span');
+    chip.className = 'chip ' + (d.status || '');
+    chip.textContent = d.phase === 'merging' ? 'Merging'
+      : d.status === 'active' ? 'Downloading'
+      : d.status === 'waiting' ? 'Waiting'
+      : d.status === 'paused' ? 'Paused'
+      : d.status === 'complete' ? 'Complete'
+      : d.status === 'error' ? 'Failed'
+      : (d.status || '');
+    var pctEl = document.createElement('span');
+    pctEl.className = 'pct';
+    pctEl.textContent = connecting ? 'Connecting…' : pct.toFixed(1) + '%';
+    top.appendChild(name);
+    top.appendChild(chip);
+    top.appendChild(pctEl);
+    item.appendChild(top);
+
+    var bar = document.createElement('div');
+    bar.className = 'bar';
+    if (connecting) bar.className += ' is-connecting';
+    if (d.status === 'paused') bar.className += ' is-paused';
+    if (d.status === 'error') bar.className += ' is-error';
+    if (d.status === 'complete') {
+      bar.className += ' is-done';
+      if (prevStatus[d.gid] && prevStatus[d.gid] !== 'complete' && !flashedAt[d.gid]) flashedAt[d.gid] = now;
+      if (flashedAt[d.gid] && now - flashedAt[d.gid] < 700) bar.className += ' flash';
+    }
+    var fill = document.createElement('div');
+    fill.className = 'bar-fill';
+    fill.style.width = pct.toFixed(1) + '%';
+    var vars = barVars(d.downloadSpeed);
+    fill.style.setProperty('--glow', vars.glow);
+    fill.style.setProperty('--shine-dur', vars.shine);
+    var dither = document.createElement('div'); dither.className = 'bar-dither';
+    var shine = document.createElement('div'); shine.className = 'bar-shine';
+    var cap = document.createElement('div'); cap.className = 'bar-cap';
+    fill.appendChild(dither);
+    fill.appendChild(shine);
+    fill.appendChild(cap);
+    var indet = document.createElement('div'); indet.className = 'bar-indet';
+    var flash = document.createElement('div'); flash.className = 'bar-flash';
+    bar.appendChild(fill);
+    bar.appendChild(indet);
+    bar.appendChild(flash);
+    item.appendChild(bar);
+
+    var meta = document.createElement('div');
+    meta.className = 'item-meta';
+    var sizeText = total > 0
+      ? formatBytes(done) + ' of ' + formatBytes(total)
+      : formatBytes(done) + ' downloaded';
+    meta.appendChild(document.createTextNode(sizeText + '  ·  '));
+    var spd = document.createElement('span');
+    spd.className = 'spd';
+    spd.textContent = formatSpeed(d.downloadSpeed);
+    meta.appendChild(spd);
+    meta.appendChild(document.createTextNode('  ·  ' + formatEta(d.etaSeconds) + ' left'));
+    item.appendChild(meta);
+
+    if (d.filePath) {
+      var pathLine = document.createElement('div');
+      pathLine.className = 'item-path';
+      pathLine.textContent = d.filePath;
+      pathLine.title = d.filePath;
+      item.appendChild(pathLine);
+    }
+
+    if (d.errorMessage) {
+      var errLine = document.createElement('div');
+      errLine.className = 'item-error';
+      errLine.textContent = d.errorMessage;
+      item.appendChild(errLine);
+    }
+
+    var actions = document.createElement('div');
+    actions.className = 'item-actions';
+    if (d.status === 'active' || d.status === 'waiting') {
+      actions.appendChild(makeButton('Pause', '', function () { doAction('pause', d.gid); }));
+    }
+    if (d.status === 'paused') {
+      actions.appendChild(makeButton('Resume', '', function () { doAction('resume', d.gid); }));
+    }
+    if (d.status === 'complete') {
+      actions.appendChild(makeButton('Open File', '', function () { doOpen('open-file', d.gid); }));
+      actions.appendChild(makeButton('Open Folder', '', function () { doOpen('open-folder', d.gid); }));
+      var lname = (d.name || '').toLowerCase();
+      if (/\.zip$/.test(lname)) {
+        actions.appendChild(makeButton('Contents', '', function () { doArchiveList(d.gid, item); }));
+        actions.appendChild(makeButton('Extract', '', function () { doArchiveExtract(d.gid); }));
+      }
+    }
+    if (d.status === 'error' && d.sourceUrl) {
+      actions.appendChild(makeButton('Open Source Page', '', function () { window.open(d.sourceUrl, '_blank'); }));
+    }
+    actions.appendChild(makeButton('Remove', 'danger-txt', function () { doAction('remove', d.gid); }));
+    item.appendChild(actions);
+
+    list.appendChild(item);
+    prevStatus[d.gid] = d.status;
+  });
+}
+
+function doArchiveList(gid, item) {
+  postJson('/api/archive/list', { gid: gid }).then(function (data) {
+    var old = item.querySelector('.archive-list');
+    if (old) { old.remove(); return; }
+    var box = document.createElement('pre');
+    box.className = 'archive-list';
+    box.textContent = (data.entries || []).map(function (e) {
+      return (e.dir ? '[folder] ' : '') + e.name + (e.dir ? '' : '  (' + formatBytes(e.size) + ')');
+    }).join('\n') + (data.total > (data.entries || []).length ? '\n... and ' + (data.total - data.entries.length) + ' more' : '');
+    item.appendChild(box);
+  }).catch(function (err) { showMessage(err.message, true); });
+}
+
+function doArchiveExtract(gid) {
+  postJson('/api/archive/extract', { gid: gid }).then(function (data) {
+    showMessage('Extracted ' + data.extracted + ' files to ' + data.folder + (data.note ? ' ' + data.note : ''));
+  }).catch(function (err) { showMessage(err.message, true); });
+}
+
+function refresh() {
+  api('/api/status').then(function (status) {
+    el('totalSpeed').textContent = formatSpeed(status.totalSpeed);
+    if (status.appVersion) el('appVersion').textContent = 'v' + status.appVersion;
+    if (!status.aria2) {
+      showMessage(status.error || 'aria2c is not running. Downloads are unavailable.', true);
+    }
+  }).catch(function (err) {
+    showMessage('Cannot reach the local server: ' + err.message, true);
+  });
+
+  api('/api/downloads').then(function (data) {
+    renderDownloads(data.downloads || []);
+  }).catch(function (err) {
+    showMessage(err.message, true);
+  });
+}
+
+el('batchBtn').addEventListener('click', function () {
+  var text = el('batchInput').value.trim();
+  if (!text) { showMessage('Paste at least one link.', true); return; }
+  postJson('/api/add-batch', { text: text }).then(function (data) {
+    showMessage('Added ' + data.added + ' of ' + data.total + ' links' +
+      (data.duplicates ? ' (' + data.duplicates + ' already in list)' : '') +
+      (data.failed ? ' (' + data.failed + ' failed)' : '') + '.');
+    el('batchInput').value = '';
+    refresh();
+  }).catch(function (err) { showMessage(err.message, true); });
+});
+el('pauseAllBtn').addEventListener('click', function () {
+  postJson('/api/pause-all', {}).then(function () { showMessage('All downloads paused.'); refresh(); })
+    .catch(function (err) { showMessage(err.message, true); });
+});
+el('resumeAllBtn').addEventListener('click', function () {
+  postJson('/api/resume-all', {}).then(function () { showMessage('Downloads resumed.'); refresh(); })
+    .catch(function (err) { showMessage(err.message, true); });
+});
+el('addBtn').addEventListener('click', addDownload);
+el('urlInput').addEventListener('keydown', function (event) {
+  if (event.key === 'Enter') addDownload();
+});
+el('saveSettingsBtn').addEventListener('click', saveSettings);
+el('searchInput').addEventListener('input', function () { renderDownloads(lastDownloads); });
+el('statusSeg').addEventListener('click', function (event) {
+  var btn = event.target.closest('button');
+  if (!btn) return;
+  statusFilterValue = btn.getAttribute('data-value') || '';
+  var buttons = el('statusSeg').querySelectorAll('button');
+  buttons.forEach(function (b) { b.className = b === btn ? 'on' : ''; });
+  renderDownloads(lastDownloads);
+});
+el('clearHistoryBtn').addEventListener('click', function () {
+  postJson('/api/clear-history', {}).then(function (data) {
+    var n = (data && data.removed) || 0;
+    showMessage(n > 0 ? ('History cleared. ' + n + ' finished download' + (n === 1 ? '' : 's') + ' removed from the list. Files are untouched.') : 'No finished downloads to clear.');
+    refresh();
+  }).catch(function (err) {
+    showMessage(err.message, true);
+  });
+});
+el('shutdownBtn').addEventListener('click', function () {
+  if (!window.confirm('Shut down the download manager server?')) return;
+  postJson('/api/shutdown', {}).then(function () {
+    if (pollTimer) clearInterval(pollTimer);
+    showMessage('Server shut down. You can close this tab.');
+  }).catch(function (err) {
+    showMessage(err.message, true);
+  });
+});
+
+loadSettings();
+refresh();
+pollTimer = setInterval(refresh, 1000);
+</script>
+</body>
+</html>

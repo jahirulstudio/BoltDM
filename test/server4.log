@@ -1,0 +1,39 @@
+[jdm] Server error: listen EADDRINUSE: address already in use 127.0.0.1:16800
+[aria2] 12/17 04:18:22 [[1;31mERROR[0m] IPv4 RPC: failed to bind TCP port 16801
+Exception: [SocketCore.cc:312] errorCode=1 Failed to bind a socket, cause: Address already in use
+
+12/17 04:18:22 [[1;31mERROR[0m] IPv6 RPC: failed to bind TCP port 16801
+Exception: [SocketCore.cc:312] errorCode=1 Failed to bind a socket, cause: Address already in use
+
+12/17 04:18:22 [[1;31mERROR[0m] Exception caught
+Exception: [DownloadEngineFactory.cc:219] errorCode=1 Failed to setup RPC server.
+[jdm] aria2c exited unexpectedly (code 1).
+[jdm] Retrying aria2c start (1/6)...
+[aria2] 12/17 04:18:23 [[1;31mERROR[0m] IPv4 RPC: failed to bind TCP port 16801
+Exception: [SocketCore.cc:312] errorCode=1 Failed to bind a socket, cause: Address already in use
+[aria2] 12/17 04:18:23 [[1;31mERROR[0m] IPv6 RPC: failed to bind TCP port 16801
+Exception: [SocketCore.cc:312] errorCode=1 Failed to bind a socket, cause: Address already in use
+
+12/17 04:18:23 [[1;31mERROR[0m] Exception caught
+Exception: [DownloadEngineFactory.cc:219] errorCode=1 Failed to setup RPC server.
+[jdm] aria2c exited unexpectedly (code 1).
+[jdm] Retrying aria2c start (2/6)...
+[aria2] 12/17 04:18:24 [[1;31mERROR[0m] IPv4 RPC: failed to bind TCP port 16801
+Exception: [SocketCore.cc:312] errorCode=1 Failed to bind a socket, cause: Address already in use
+[aria2] 12/17 04:18:24 [[1;31mERROR[0m] IPv6 RPC: failed to bind TCP port 16801
+Exception: [SocketCore.cc:312] errorCode=1 Failed to bind a socket, cause: Address already in use
+
+12/17 04:18:24 [[1;31mERROR[0m] Exception caught
+Exception: [DownloadEngineFactory.cc:219] errorCode=1 Failed to setup RPC server.
+[jdm] aria2c exited unexpectedly (code 1).
+[jdm] Retrying aria2c start (3/6)...
+[aria2] 12/17 04:18:25 [[1;32mNOTICE[0m] IPv4 RPC: listening on TCP port 16801
+[aria2] 12/17 04:18:25 [[1;32mNOTICE[0m] IPv6 RPC: listening on TCP port 16801
+[jdm] aria2c ready (version 1.37.0).
+[jdm] aria2c ready (version 1.37.0).
+[aria2] 12/17 04:18:30 [[1;32mNOTICE[0m] Serialized session to '/home/hatch/workspace/download-manager/aria2.session' successfully.
+[aria2] 12/17 04:18:37 [[1;32mNOTICE[0m] Emergency shutdown sequence commencing...
+[aria2] Download Results:
+gid   |stat|avg speed  |path/URI
+======+====+===========+=======================================================
+[aria2] 12/17 04:18:37 [[1;32mNOTICE[0m] Serialized session to '/home/hatch/workspace/download-manager/aria2.session' successfully.

@@ -1,0 +1,11 @@
+[jdm] Server error: listen EADDRINUSE: address already in use 127.0.0.1:16800
+[aria2] 12/17 04:17:29 [[1;32mNOTICE[0m] Downloading 1 item(s)
+[aria2] 12/17 04:17:29 [[1;31mERROR[0m] IPv4 RPC: failed to bind TCP port 16801
+Exception: [SocketCore.cc:312] errorCode=1 Failed to bind a socket, cause: Address already in use
+
+12/17 04:17:29 [[1;31mERROR[0m] IPv6 RPC: failed to bind TCP port 16801
+Exception: [SocketCore.cc:312] errorCode=1 Failed to bind a socket, cause: Address already in use
+
+12/17 04:17:29 [[1;31mERROR[0m] Exception caught
+Exception: [DownloadEngineFactory.cc:219] errorCode=1 Failed to setup RPC server.
+[jdm] aria2c exited unexpectedly (code 1).

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BoltDM</title>
+  <style>
+    @font-face { font-family:"Instrument Sans"; font-weight:400; src:url("fonts/instrument-sans-400.woff2") format("woff2"); }
+    @font-face { font-family:"Instrument Sans"; font-weight:600; src:url("fonts/instrument-sans-600.woff2") format("woff2"); }
+    @font-face { font-family:"Instrument Sans"; font-weight:700; src:url("fonts/instrument-sans-700.woff2") format("woff2"); }
+    :root, html[data-theme="dark"]{
+      --ink:#fff; --muted:rgba(235,235,245,.80);
+      --accent:#0a84ff; --accent-ink:#409cff; --green:#30d158; --red-ink:#ff6961;
+      --glass:rgba(255,255,255,.09); --glass-strong:rgba(255,255,255,.16);
+      --stroke-soft:rgba(255,255,255,.10); --rim:rgba(255,255,255,.55); --rim-soft:rgba(255,255,255,.16);
+      --refract:rgba(0,0,0,.18); --track:rgba(120,120,128,.32);
+      --win-grad:
+        radial-gradient(500px 300px at 12% -10%, rgba(64,156,255,.34), transparent 60%),
+        radial-gradient(420px 260px at 92% 0%, rgba(48,209,88,.20), transparent 55%),
+        linear-gradient(160deg,#101623 0%,#0a0d16 55%,#05070c 100%);
+    }
+    html[data-theme="light"]{
+      --ink:#000; --muted:rgba(60,60,67,.60);
+      --accent:#007aff; --accent-ink:#0062cc; --green:#34c759; --red-ink:#d70015;
+      --glass:rgba(255,255,255,.55); --glass-strong:rgba(255,255,255,.72);
+      --stroke-soft:rgba(60,60,67,.12); --rim:rgba(255,255,255,.95); --rim-soft:rgba(255,255,255,.55);
+      --refract:rgba(0,60,140,.07); --track:rgba(120,120,128,.20);
+      --win-grad:
+        radial-gradient(500px 300px at 12% -10%, rgba(120,190,255,.55), transparent 60%),
+        radial-gradient(420px 260px at 92% 0%, rgba(140,240,180,.45), transparent 55%),
+        linear-gradient(160deg,#eef4ff 0%,#f4f6fb 55%,#e9edf6 100%);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin:0; width:308px; padding:0;
+      font-family:"Instrument Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+      background:var(--win-grad); color:var(--ink); font-size:14px;
+      font-variant-numeric:tabular-nums;
+    }
+    .wrap{
+      background:var(--glass);
+      -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%);
+      border-radius:0; padding:18px;
+      box-shadow:inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--refract), 0 18px 40px rgba(0,0,0,.35);
+    }
+    header { display:flex; align-items:center; gap:11px; margin-bottom:14px; }
+    header img { width:34px; height:34px; border-radius:9px; }
+    header h1 { font-size:16.5px; margin:0; font-weight:700; letter-spacing:-.01em; }
+    header p { margin:1px 0 0; font-size:12px; color:var(--muted); }
+    .status-card {
+      background:var(--glass); border:1px solid var(--stroke-soft); border-radius:16px;
+      padding:12px 14px; margin-bottom:12px; box-shadow:inset 0 1px 0 var(--rim-soft);
+    }
+    .status-row { display:flex; align-items:center; justify-content:space-between; padding:4px 0; }
+    .status-row .label { color:var(--muted); font-size:13px; font-weight:600; }
+    .status-row .value { font-weight:600; font-size:13px; }
+    .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:1px; background:var(--muted); }
+    .dot.online { background:var(--green); }
+    .dot.offline { background:var(--red-ink); }
+    .toggle-row {
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding:12px 2px; border-top:1px solid var(--stroke-soft); border-bottom:1px solid var(--stroke-soft);
+      margin-bottom:14px;
+    }
+    .toggle-row .toggle-label { font-weight:600; font-size:13.5px; }
+    .toggle-row .toggle-hint { display:block; font-size:12px; color:var(--muted); font-weight:400; margin-top:2px; }
+    .switch { position:relative; width:46px; height:26px; flex:none; }
+    .switch input { opacity:0; width:0; height:0; }
+    .slider {
+      position:absolute; inset:0; background:var(--track); border-radius:999px;
+      transition:background .15s ease; cursor:pointer;
+      box-shadow:inset 0 1px 2px rgba(0,0,0,.18);
+    }
+    .slider::before {
+      content:""; position:absolute; width:20px; height:20px; left:3px; top:3px;
+      background:#fff; border-radius:50%; transition:transform .15s ease;
+      box-shadow:0 1px 3px rgba(0,0,0,.3);
+    }
+    .switch input:checked + .slider { background:var(--green); }
+    .switch input:checked + .slider::before { transform:translateX(20px); }
+    .switch input:focus-visible + .slider { outline:2px solid var(--accent); outline-offset:2px; }
+    button.primary {
+      width:100%; padding:11px 12px; border:none; border-radius:999px;
+      background:var(--accent); color:#fff; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer;
+    }
+    button.primary:hover { filter:brightness(1.08); }
+    .offline-note { display:none; font-size:12px; color:var(--red-ink); margin-top:10px; line-height:1.45; }
+    .offline-note.visible { display:block; }
+    .foot{ margin-top:12px; padding-top:10px; border-top:1px solid var(--stroke-soft); font-size:12px; color:var(--muted); }
+    .foot strong{ color:var(--ink); }
+    .foot a{ color:var(--accent-ink); text-decoration:none; font-weight:600; }
+    .foot .links{ margin-top:5px; display:flex; gap:12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img src="icons/icon48.png" alt="" />
+      <div>
+        <h1>BoltDM</h1>
+        <p>Local download manager</p>
+      </div>
+    </header>
+
+    <section class="status-card" aria-label="Connection status">
+      <div class="status-row">
+        <span class="label">Connection</span>
+        <span class="value"><span id="status-dot" class="dot"></span><span id="status-text">Checking...</span></span>
+      </div>
+      <div class="status-row">
+        <span class="label">Active downloads</span>
+        <span class="value" id="active-count">-</span>
+      </div>
+      <div class="status-row">
+        <span class="label">Total speed</span>
+        <span class="value" id="total-speed">-</span>
+      </div>
+    </section>
+
+    <div class="toggle-row">
+      <label for="intercept-toggle" class="toggle-label">
+        Intercept downloads
+        <span class="toggle-hint">Send browser downloads to BoltDM</span>
+      </label>
+      <span class="switch">
+        <input type="checkbox" id="intercept-toggle" />
+        <span class="slider" aria-hidden="true"></span>
+      </span>
+    </div>
+
+    <div class="toggle-row">
+      <label for="skip-confirm-toggle" class="toggle-label">
+        Start without asking
+        <span class="toggle-hint">Skip the confirmation popup</span>
+      </label>
+      <span class="switch">
+        <input type="checkbox" id="skip-confirm-toggle" />
+        <span class="slider" aria-hidden="true"></span>
+      </span>
+    </div>
+
+    <button type="button" class="primary" id="open-manager">Open manager</button>
+    <p style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.45">
+      On YouTube and other video sites, use the Download button on the video itself to pick a quality.
+    </p>
+    <p class="offline-note" id="offline-note">
+      The BoltDM app is offline. Start it, then reopen this popup. Downloads use Chrome normally while it is offline.
+    </p>
+    <div class="foot">
+      Developed by <strong>Jahirul Islam</strong> (Jahirul Studio)
+      <div class="links">
+        <a href="https://github.com/jahirulstudio" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.facebook.com/jahirulstudio" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://t.me/jahirulstudio" target="_blank" rel="noopener">Telegram</a>
+      </div>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

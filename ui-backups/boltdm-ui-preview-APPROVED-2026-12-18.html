@@ -1,0 +1,1466 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:,">
+<title>BoltDM — Liquid Glass UI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* ============ Apple system colors + Liquid Glass material ============ */
+:root, html[data-theme="dark"]{
+  --bg:#000000;
+  --ink:#ffffff;                       /* label */
+  --muted:rgba(235,235,245,.60);       /* secondaryLabel */
+  --faint:rgba(235,235,245,.42);       /* tertiaryLabel, lifted for legibility */
+  --accent:#0a84ff;                    /* systemBlue (dark) */
+  --accent-rgb:10,132,255;
+  --accent-ink:#409cff;                /* systemBlue accessible on dark */
+  --cyan:#64d2ff;                      /* systemCyan (dark) */
+  --green:#30d158; --green-ink:#30d158;/* systemGreen (dark) */
+  --bar-track:#2c2c2e; --bar-track-border:rgba(255,255,255,.14); /* Win10 flat track (dark) */
+  --red:#ff453a;   --red-ink:#ff6961;  /* systemRed (dark) */
+  --orange-ink:#ff9f0a;                /* systemOrange (dark) */
+  --glass:rgba(255,255,255,.09);
+  --glass-strong:rgba(255,255,255,.16);
+  --row:rgba(255,255,255,.055);
+  --track:rgba(120,120,128,.32);       /* systemFill-ish */
+  --chip:rgba(255,255,255,.08);
+  --stroke:rgba(255,255,255,.24);
+  --stroke-soft:rgba(255,255,255,.10);
+  --rim:rgba(255,255,255,.55);         /* specular rim light */
+  --rim-soft:rgba(255,255,255,.16);
+  --refract:rgba(0,0,0,.18);           /* darker refraction band inside edge */
+  --shadow:0 30px 80px rgba(0,0,0,.55),0 4px 18px rgba(0,0,0,.40);
+  --float-shadow:0 18px 44px rgba(0,0,0,.45),0 2px 10px rgba(0,0,0,.35);
+  --win-grad:                          /* deep blue-black luminous wallpaper */
+    radial-gradient(640px 420px at 88% -12%, rgba(10,132,255,.42), transparent 62%),
+    radial-gradient(560px 460px at 4% 112%, rgba(0,72,190,.34), transparent 64%),
+    radial-gradient(420px 300px at 30% 8%, rgba(100,210,255,.14), transparent 60%),
+    linear-gradient(160deg,#0a1830 0%,#050b18 54%,#000000 100%);
+  --page-grad:
+    radial-gradient(900px 560px at 92% -10%, rgba(10,132,255,.20), transparent 60%),
+    radial-gradient(820px 600px at 2% 112%, rgba(0,72,190,.16), transparent 62%),
+    linear-gradient(180deg,#05070d,#000000);
+}
+html[data-theme="light"]{
+  --bg:#f2f2f7;                        /* systemGroupedBackground */
+  --ink:#000000;                       /* label */
+  --muted:rgba(60,60,67,.60);          /* secondaryLabel */
+  --faint:rgba(60,60,67,.45);
+  --accent:#007aff;                    /* systemBlue (light) */
+  --accent-rgb:0,122,255;
+  --accent-ink:#0062cc;
+  --cyan:#32ade6;                      /* systemCyan (light) */
+  --green:#34c759; --green-ink:#248a3d;
+  --bar-track:#e5e5ea; --bar-track-border:rgba(60,60,67,.18); /* Win10 flat track (light) */
+  --red:#ff3b30;   --red-ink:#d70015;
+  --orange-ink:#c93400;
+  --glass:rgba(255,255,255,.55);
+  --glass-strong:rgba(255,255,255,.72);
+  --row:rgba(255,255,255,.42);
+  --track:rgba(120,120,128,.20);
+  --chip:rgba(255,255,255,.50);
+  --stroke:rgba(255,255,255,.85);
+  --stroke-soft:rgba(60,60,67,.12);
+  --rim:rgba(255,255,255,.95);
+  --rim-soft:rgba(255,255,255,.55);
+  --refract:rgba(0,60,140,.07);
+  --shadow:0 30px 70px rgba(0,50,120,.20),0 4px 16px rgba(0,50,120,.12);
+  --float-shadow:0 18px 40px rgba(0,50,120,.20),0 2px 10px rgba(0,50,120,.12);
+  --win-grad:                          /* bright blue-white luminous wallpaper, HyperOS warmth */
+    radial-gradient(640px 420px at 88% -12%, rgba(0,122,255,.30), transparent 62%),
+    radial-gradient(560px 460px at 2% 112%, rgba(50,173,230,.26), transparent 64%),
+    radial-gradient(460px 320px at 24% 4%, rgba(255,255,255,.85), transparent 62%),
+    linear-gradient(160deg,#eef6ff 0%,#ffffff 52%,#e3efff 100%);
+  --page-grad:
+    radial-gradient(900px 560px at 92% -10%, rgba(0,122,255,.16), transparent 60%),
+    radial-gradient(820px 600px at 2% 112%, rgba(50,173,230,.14), transparent 62%),
+    linear-gradient(180deg,#fbfbfd,#f2f2f7);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; font-family:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--ink); background:var(--page-grad); min-height:100vh;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  -webkit-font-smoothing:antialiased; transition:color .35s ease;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px;
+  transition:transform .18s cubic-bezier(.34,1.4,.64,1),background .18s ease,filter .18s ease}
+button:active{transform:scale(.97)}
+input,textarea{font:inherit;color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:34px 22px 54px}
+
+/* ---------- glass material: rim light + refraction band + float shadow ---------- */
+.glass{
+  background:var(--glass);border:1px solid var(--stroke);
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    inset 1px 0 0 var(--rim-soft),
+    inset -1px 0 0 var(--rim-soft),
+    inset 0 -1px 0 var(--rim-soft),
+    inset 0 0 0 1px var(--refract),
+    inset 0 12px 24px -12px var(--rim-soft),
+    0 12px 32px rgba(0,0,0,.16);
+  backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
+}
+
+/* ---------- presentation header ---------- */
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:8px}
+.eyebrow{font-size:11px;font-weight:650;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+h1{margin:0;font-size:clamp(34px,5.2vw,58px);line-height:1.02;font-weight:680;letter-spacing:-.025em}
+h1 em{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;letter-spacing:-.01em;
+  background:linear-gradient(92deg,var(--accent),var(--cyan));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.caption{margin:12px 0 0;color:var(--muted);font-size:15.5px;max-width:560px;line-height:1.55}
+.top-actions{display:flex;gap:10px;align-items:center;padding-bottom:4px}
+.pill-btn{
+  display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;
+  font-size:13.5px;font-weight:600;
+}
+.pill-btn:hover{background:var(--glass-strong)}
+.pill-btn svg{width:16px;height:16px}
+.ver{font-size:12px;color:var(--faint);font-weight:600;letter-spacing:.06em}
+
+/* ---------- layout ---------- */
+.stage{display:grid;grid-template-columns:minmax(0,6.5fr) minmax(0,5.5fr);gap:26px;margin-top:30px;align-items:start}
+.col-label{display:flex;align-items:center;gap:10px;margin:0 2px 12px;font-size:11px;font-weight:650;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.col-label::after{content:"";flex:1;height:1px;background:var(--stroke-soft)}
+
+/* ---------- glass window ---------- */
+.window{
+  border-radius:32px;overflow:hidden;background:var(--win-grad);
+  border:1px solid var(--stroke);
+  box-shadow:var(--shadow),inset 0 1px 0 var(--rim),inset 1px 0 0 var(--rim-soft),inset -1px 0 0 var(--rim-soft),inset 0 0 0 1px var(--refract);
+  position:relative;
+}
+.window::before{ /* specular sweep across the lens */
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+  background:linear-gradient(115deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 26%,transparent 45%);
+}
+
+/* manager header */
+.m-head{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--stroke-soft);
+  background:var(--glass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
+  box-shadow:inset 0 1px 0 var(--rim);position:relative;z-index:2}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(160deg,#2c2c2e,#000000);flex:none;
+  display:grid;place-items:center;position:relative;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.10),0 6px 16px rgba(0,0,0,.35)}
+.logo b{color:#fff;font-size:20px;font-weight:750;letter-spacing:-.02em;transform:translateX(-3px)}
+.logo svg{position:absolute;right:5px;bottom:5px;width:12px;height:12px;color:var(--cyan)}
+.brand{line-height:1.15;min-width:0}
+.brand strong{font-size:17px;font-weight:700;letter-spacing:-.01em;display:block}
+.brand span{font-size:11.5px;color:var(--muted);font-weight:550}
+.head-speed{margin-left:auto;text-align:right;line-height:1.15}
+.head-speed strong{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.head-speed span{display:block;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:650}
+.win-dots{display:flex;gap:7px;margin-left:6px}
+.win-dots i{width:11px;height:11px;border-radius:50%;background:rgba(120,120,128,.45);box-shadow:inset 0 1px 1px rgba(255,255,255,.6)}
+
+/* toolbar */
+.m-tools{padding:16px 20px 4px;position:relative;z-index:2}
+.add-row{display:flex;gap:10px}
+.field{
+  flex:1;display:flex;align-items:center;gap:9px;padding:0 16px;border-radius:999px;min-height:44px;min-width:0;
+  background:var(--glass);border:1px solid var(--stroke);
+  box-shadow:inset 0 1px 0 var(--rim-soft),inset 0 2px 8px var(--refract);
+  backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+}
+.field svg{width:16px;height:16px;color:var(--faint);flex:none}
+.field input{flex:1;min-width:0;background:none;border:0;outline:0;font-size:14px;color:var(--ink)}
+.field input::placeholder{color:var(--faint)}
+.btn-primary{
+  padding:0 22px;border-radius:999px;font-weight:650;font-size:14px;color:#fff;min-height:44px;flex:none;
+  background:linear-gradient(180deg,rgba(var(--accent-rgb),.92),rgba(var(--accent-rgb),.82));
+  border:1px solid rgba(255,255,255,.35);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.12),0 10px 24px rgba(var(--accent-rgb),.35);
+  backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%);
+}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-primary.danger{background:linear-gradient(180deg,rgba(255,69,58,.92),rgba(255,59,48,.85));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 24px rgba(255,59,48,.32)}
+.btn-ghost{
+  padding:0 20px;border-radius:999px;font-weight:600;font-size:14px;min-height:44px;
+  background:var(--glass);border:1px solid var(--stroke);
+  box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--refract);
+  backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+}
+.btn-ghost:hover{background:var(--glass-strong)}
+.filter-row{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.chip{
+  padding:7px 15px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted);
+  background:var(--chip);border:1px solid var(--stroke-soft);
+  box-shadow:inset 0 1px 0 var(--rim-soft);
+  min-height:36px;
+}
+.chip:hover{color:var(--ink)}
+.chip.on{color:#fff;background:linear-gradient(180deg,rgba(var(--accent-rgb),.92),rgba(var(--accent-rgb),.82));
+  border-color:rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 16px rgba(var(--accent-rgb),.32)}
+.search-mini{margin-left:auto;flex:0 1 190px;min-height:38px;padding:0 14px}
+.search-mini input{font-size:13px}
+
+/* batch add */
+.batch-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+.batch-toggle{font-size:13px;font-weight:600;color:var(--accent-ink);display:inline-flex;align-items:center;gap:6px;padding:4px 2px;min-height:32px}
+.batch-toggle svg{width:15px;height:15px;transition:transform .25s ease}
+.batch-toggle[aria-expanded="true"] svg{transform:rotate(45deg)}
+.batch-panel{display:none;margin-top:10px;border-radius:22px;padding:14px}
+.batch-panel.open{display:block;animation:state-in .3s ease both}
+.batch-panel textarea{
+  width:100%;min-height:64px;resize:vertical;border-radius:14px;padding:11px 13px;
+  background:var(--row);border:1px solid var(--stroke-soft);outline:0;
+  font-size:13px;line-height:1.55;color:var(--ink);
+}
+.batch-panel textarea::placeholder{color:var(--faint)}
+.batch-actions{display:flex;align-items:center;gap:10px;margin-top:10px}
+.batch-actions span{font-size:12.5px;color:var(--muted)}
+.batch-actions .btn-primary{margin-left:auto;min-height:38px;padding:0 18px;font-size:13.5px}
+
+/* download rows — no blur here by design (scrolling content) */
+.rows{padding:14px 14px 6px;position:relative;z-index:2;display:flex;flex-direction:column;gap:8px}
+.row{
+  display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:13px;align-items:center;
+  padding:13px 14px;border-radius:22px;background:var(--row);border:1px solid var(--stroke-soft);
+  box-shadow:inset 0 1px 0 var(--rim-soft);
+  transition:opacity .3s ease,transform .3s ease,background .2s ease;
+}
+.row:hover{background:var(--glass)}
+.row.leaving{opacity:0;transform:translateX(14px)}
+.row[hidden]{display:none}
+.ficon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;
+  background:var(--glass);border:1px solid var(--stroke);
+  box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--refract),inset 0 10px 18px -10px var(--rim-soft),0 6px 14px rgba(0,0,0,.14)}
+.ficon svg{width:19px;height:19px;color:var(--accent-ink)}
+.row-main{min-width:0}
+.row-top{display:flex;align-items:baseline;gap:13px}
+.fname{font-size:14.5px;font-weight:650;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pct{margin-left:auto;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;flex:none}
+.meta{margin-top:3px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .st-dl{color:var(--accent-ink);font-weight:650}
+.meta .st-pause{color:var(--orange-ink);font-weight:650}
+.meta .st-done{color:var(--green-ink);font-weight:650}
+.meta .st-err{color:var(--red-ink);font-weight:650}
+.row-actions{display:flex;gap:4px}
+.icon-btn{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:var(--muted)}
+.icon-btn:hover{background:var(--glass-strong);color:var(--ink);box-shadow:inset 0 1px 0 var(--rim-soft)}
+.icon-btn svg{width:16px;height:16px}
+.zip-actions{display:none;gap:8px;margin-top:9px}
+.row.is-done .zip-actions{display:flex}
+.zip-btn{
+  padding:5px 13px;border-radius:999px;font-size:12px;font-weight:650;color:var(--accent-ink);min-height:30px;
+  background:rgba(var(--accent-rgb),.14);border:1px solid rgba(var(--accent-rgb),.28);
+  box-shadow:inset 0 1px 0 var(--rim-soft);
+}
+.zip-btn:hover{background:rgba(var(--accent-rgb),.22)}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:13.5px}
+
+/* floating pill toolbar (iOS 26 tab bar / HyperOS control center) */
+.float-bar{
+  display:flex;align-items:center;gap:2px;width:fit-content;max-width:calc(100% - 28px);
+  margin:12px auto 2px;padding:5px;border-radius:999px;position:relative;z-index:3;
+  box-shadow:inset 0 1px 0 var(--rim),inset 1px 0 0 var(--rim-soft),inset -1px 0 0 var(--rim-soft),
+    inset 0 0 0 1px var(--refract),var(--float-shadow);
+  flex-wrap:wrap;justify-content:center;
+}
+.float-bar button{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:999px;
+  font-size:13px;font-weight:650;color:var(--ink);min-height:38px;white-space:nowrap;
+}
+.float-bar button:hover{background:var(--glass-strong)}
+.float-bar button svg{width:15px;height:15px;color:var(--accent-ink)}
+.float-bar .sep{width:1px;height:20px;background:var(--stroke-soft);flex:none}
+.float-bar .danger-txt{color:var(--red-ink)}
+.float-bar .danger-txt svg{color:var(--red-ink)}
+
+/* ---------- progress bar: Windows 10 style ----------
+   Flat bar, no glass, no wave, no bubbles. One smooth vertical gradient
+   in a single green family, light at the top easing continuously into
+   deeper green at the bottom. Refinements: a rounded, brighter leading
+   cap with a soft energy glow (--glow, set from download speed), a shine
+   sweep whose pace follows speed (--shine-dur), a dither overlay so the
+   gradient never bands, an indeterminate Connecting segment, and a
+   single brightening flash at 100%. Transform/opacity motion only. */
+.liquid{
+  margin-top:9px;height:14px;border-radius:3px;position:relative;
+  background:var(--bar-track);border:1px solid var(--bar-track-border);
+}
+.liquid-fill{
+  --glow:.6; --shine-dur:3.6s;
+  position:absolute;inset:0 auto 0 0;width:0%;
+  border-radius:2px 999px 999px 2px; /* fully rounded leading cap */
+  background:linear-gradient(180deg,
+    #5bd45b 0%,#4ccf57 16%,#3ec953 32%,#34c759 48%,
+    #2bb84e 64%,#22a843 80%,#1a9738 92%,#178a2e 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),
+    7px 0 16px -5px rgba(52,199,89,calc(var(--glow)*.55));
+  transition:opacity .3s ease; /* width is eased by the per-frame JS update */
+}
+.liquid-clip{ /* clips shine + dither to the fill's rounded shape */
+  position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;
+}
+.liquid-clip::after{ /* gradient dithering: micro dot noise, kills banding */
+  content:"";position:absolute;inset:0;opacity:.05;
+  background-image:
+    radial-gradient(rgba(255,255,255,.9) .5px,transparent .7px),
+    radial-gradient(rgba(0,0,0,.9) .5px,transparent .7px);
+  background-size:3px 3px,3px 3px;
+  background-position:0 0,1.5px 1.5px;
+}
+.liquid-shine{ /* Win10 shine: a soft light segment sweeping across */
+  position:absolute;top:0;bottom:0;left:0;width:30%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);
+  transform:translateX(-130%);
+  animation:bar-shine var(--shine-dur) ease-in-out infinite;will-change:transform;
+}
+@keyframes bar-shine{
+  0%{transform:translateX(-130%)}
+  45%,100%{transform:translateX(440%)}
+}
+.liquid-cap{ /* brighter rounded cap + leading-edge energy glow */
+  position:absolute;top:0;right:0;bottom:0;width:13px;max-width:100%;z-index:2;
+  border-radius:999px;pointer-events:none;
+  background:linear-gradient(180deg,
+    rgba(255,255,255,.55) 0%,rgba(255,255,255,.16) 42%,
+    rgba(255,255,255,0) 68%,rgba(255,255,255,.10) 100%);
+  transition:opacity .3s ease;
+}
+.liquid-cap::after{
+  content:"";position:absolute;z-index:-1;top:50%;right:-15px;
+  width:42px;height:36px;border-radius:50%;transform:translateY(-50%);
+  background:radial-gradient(closest-side,
+    rgba(110,240,150,.85) 0%,rgba(52,199,89,.42) 42%,rgba(52,199,89,0) 72%);
+  opacity:var(--glow);pointer-events:none;
+}
+.liquid.big{height:30px;margin-top:0;border-radius:4px}
+.liquid.big .liquid-cap{width:20px}
+.liquid.big .liquid-cap::after{width:66px;height:60px;right:-24px}
+/* connecting: indeterminate segment slides back and forth (Win10 style) */
+.liquid-indet{
+  position:absolute;top:0;bottom:0;left:0;width:30%;border-radius:999px;
+  background:linear-gradient(180deg,
+    #5bd45b 0%,#3ec953 32%,#34c759 48%,#22a843 80%,#178a2e 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 14px -2px rgba(52,199,89,.55);
+  opacity:0;pointer-events:none;transition:opacity .3s ease;will-change:transform;
+}
+.liquid-indet::after{ /* same dither as the fill */
+  content:"";position:absolute;inset:0;border-radius:inherit;opacity:.05;
+  background-image:
+    radial-gradient(rgba(255,255,255,.9) .5px,transparent .7px),
+    radial-gradient(rgba(0,0,0,.9) .5px,transparent .7px);
+  background-size:3px 3px,3px 3px;background-position:0 0,1.5px 1.5px;
+}
+.is-connecting .liquid-fill{opacity:0}
+.is-connecting .liquid-indet{opacity:1;animation:bar-indet 1.15s ease-in-out infinite alternate}
+@keyframes bar-indet{
+  from{transform:translateX(0)}
+  to{transform:translateX(233%)} /* 30% segment travels the remaining 70% */
+}
+/* completion flash: one brightening pulse (opacity overlay), then settle */
+.liquid-flash{
+  position:absolute;inset:0;opacity:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(190,255,210,.45));
+}
+.flash .liquid-flash{animation:bar-flash .65s ease-out}
+@keyframes bar-flash{
+  0%{opacity:0}
+  28%{opacity:.85}
+  100%{opacity:0}
+}
+/* paused: same smooth gradient, desaturated to gray, shine + glow stop */
+.is-paused .liquid-fill{
+  background:linear-gradient(180deg,
+    #c9c9ce 0%,#bdbdc2 30%,#aeaeb4 55%,#9d9da3 80%,#8e8e93 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+}
+.is-paused .liquid-shine{animation:none;opacity:0}
+.is-paused .liquid-cap{opacity:0}
+.is-paused .liquid-indet{
+  background:linear-gradient(180deg,#c9c9ce 0%,#aeaeb4 55%,#8e8e93 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+  animation-play-state:paused;
+}
+/* error: red gradient, shine + glow stop */
+.is-error .liquid-fill{
+  background:linear-gradient(180deg,
+    #ff7a70 0%,#ff5c50 30%,#ff453a 55%,#e8322a 80%,#d70015 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+}
+.is-error .liquid-shine{animation:none;opacity:0}
+.is-error .liquid-cap{opacity:0}
+/* complete: full green, shine stops, glow rests */
+.is-done .liquid-shine{animation:none;opacity:0}
+.is-done .liquid-cap::after{opacity:0}
+.is-done .liquid-fill{box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+
+/* settings — HyperOS 4 control-center glass tiles */
+.m-foot{padding:12px 14px 16px;position:relative;z-index:2}
+.tiles{display:grid;grid-template-columns:1.25fr 1fr auto;gap:10px}
+.tile{border-radius:22px;padding:13px 15px;display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0}
+.tile small{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:650}
+.tile .tile-val{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-row{display:flex;align-items:center;gap:10px}
+.tile-row span{font-size:13px;font-weight:600;white-space:nowrap}
+.seg{position:relative;display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--track);border:1px solid var(--stroke-soft);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.14)}
+.seg-thumb{position:absolute;top:3px;left:3px;height:calc(100% - 6px);border-radius:999px;
+  background:var(--glass-strong);border:1px solid var(--stroke);
+  box-shadow:inset 0 1px 0 var(--rim),0 3px 10px rgba(0,0,0,.20);
+  backdrop-filter:blur(14px) saturate(180%);-webkit-backdrop-filter:blur(14px) saturate(180%);
+  transition:left .32s cubic-bezier(.34,1.3,.64,1),width .32s cubic-bezier(.34,1.3,.64,1)}
+.seg button{position:relative;z-index:1;padding:5px 13px;border-radius:999px;font-size:12.5px;font-weight:650;color:var(--muted);min-height:30px}
+.seg button.on{color:var(--ink)}
+.switch{width:51px;height:31px;border-radius:999px;position:relative;flex:none;min-height:31px;
+  background:var(--track);border:1px solid var(--stroke-soft);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.16);transition:background .28s ease}
+.switch::after{content:"";position:absolute;top:1px;left:1px;width:27px;height:27px;border-radius:50%;
+  background:linear-gradient(180deg,#ffffff,#f2f2f7);
+  box-shadow:0 3px 8px rgba(0,0,0,.28),inset 0 1px 0 #fff,inset 0 -1px 2px rgba(0,0,0,.08);
+  transition:transform .32s cubic-bezier(.34,1.45,.64,1)}
+.switch[aria-checked="true"]{background:var(--green)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+.credit{padding:0 20px 16px;font-size:11.5px;color:var(--faint);position:relative;z-index:2}
+
+/* ---------- popup ---------- */
+.popup-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.popup-tabs .chip{backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%);padding:6px 13px;font-size:12.5px}
+.popup{border-radius:32px}
+.p-inner{padding:22px 24px 20px;position:relative;z-index:2;min-height:392px;display:flex;flex-direction:column}
+.p-state{display:none;flex-direction:column;flex:1;animation:state-in .35s ease both}
+.p-state.on{display:flex}
+@keyframes state-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.p-kicker{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);font-weight:650;margin:0 0 8px}
+.p-title{font-size:19px;font-weight:700;letter-spacing:-.015em;line-height:1.3;margin:0;word-break:break-word}
+.p-sub{color:var(--muted);font-size:13.5px;margin:6px 0 0;font-variant-numeric:tabular-nums}
+.p-card{border-radius:22px;padding:8px 16px;margin-top:18px}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:9px 0;font-size:13.5px}
+.kv+.kv{border-top:1px solid var(--stroke-soft)}
+.kv dt{color:var(--muted);font-weight:550}
+.kv dd{margin:0;font-weight:650;text-align:right;font-variant-numeric:tabular-nums;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* floating glass action pill */
+.p-actions{
+  display:flex;gap:8px;margin-top:auto;padding:6px;border-radius:999px;transform:translateY(2px);
+}
+.p-actions.glass{box-shadow:inset 0 1px 0 var(--rim),inset 1px 0 0 var(--rim-soft),inset -1px 0 0 var(--rim-soft),
+  inset 0 0 0 1px var(--refract),var(--float-shadow)}
+.p-actions .btn-primary,.p-actions .btn-ghost{flex:1;min-height:48px;font-size:14.5px}
+.p-actions .btn-ghost{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.p-actions .btn-ghost:hover{background:var(--glass-strong)}
+.big-pct{font-size:45px;font-weight:600;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;margin:9px 0 7px}
+.big-pct small{font-size:20px;color:var(--muted);font-weight:550;margin-left:2px}
+.p-stats{display:flex;gap:26px;margin-top:16px;flex-wrap:wrap}
+.p-stats div small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:650;margin-bottom:3px}
+.p-stats div span{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.check-wrap{display:grid;place-items:center;padding:14px 0 4px}
+.state-ring{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;
+  border:1px solid var(--stroke);
+  backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%)}
+.state-ring svg{width:38px;height:38px}
+.ring-green{background:linear-gradient(160deg,rgba(52,199,89,.32),rgba(52,199,89,.14));
+  box-shadow:inset 0 1px 0 var(--rim),inset 0 -10px 20px rgba(36,138,61,.22),0 14px 34px rgba(52,199,89,.28)}
+.ring-green svg{color:var(--green-ink)}
+.ring-red{background:linear-gradient(160deg,rgba(255,59,48,.30),rgba(255,59,48,.12));
+  box-shadow:inset 0 1px 0 var(--rim),inset 0 -10px 20px rgba(215,0,21,.20),0 14px 34px rgba(255,59,48,.26)}
+.ring-red svg{color:var(--red-ink)}
+.ring-neutral{background:var(--glass);
+  box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--refract),0 14px 34px rgba(0,0,0,.18)}
+.ring-neutral svg{color:var(--muted)}
+.center{text-align:center}
+
+/* warning banner (program file) */
+.warn-banner{
+  display:flex;gap:11px;align-items:flex-start;margin-top:16px;padding:13px 15px;border-radius:18px;
+  background:rgba(255,149,0,.14);border:1px solid rgba(255,149,0,.38);
+  box-shadow:inset 0 1px 0 var(--rim-soft);
+  backdrop-filter:blur(16px) saturate(170%);-webkit-backdrop-filter:blur(16px) saturate(170%);
+}
+.warn-banner svg{width:20px;height:20px;flex:none;color:var(--orange-ink);margin-top:1px}
+.warn-banner strong{display:block;font-size:13.5px;font-weight:700}
+.warn-banner p{margin:2px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+
+/* quality picker */
+.quality-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:18px}
+.q-chip{border-radius:18px;padding:13px 6px;text-align:center;background:var(--glass);border:1px solid var(--stroke-soft);
+  box-shadow:inset 0 1px 0 var(--rim-soft);min-height:62px}
+.q-chip strong{display:block;font-size:16px;font-weight:720;letter-spacing:-.01em}
+.q-chip span{font-size:11px;color:var(--muted);font-weight:600}
+.q-chip:hover{background:var(--glass-strong)}
+.q-chip.on{background:linear-gradient(180deg,rgba(var(--accent-rgb),.90),rgba(var(--accent-rgb),.80));border-color:rgba(255,255,255,.45);color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 24px rgba(var(--accent-rgb),.32)}
+.q-chip.on span{color:rgba(255,255,255,.85)}
+
+/* pickers (playlist / images) */
+.pick-list{margin-top:16px;border-radius:22px;padding:6px;overflow:hidden}
+.pick-item{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  padding:11px 12px;border-radius:16px;min-height:52px;
+}
+.pick-item:hover{background:var(--glass-strong)}
+.pick-item+.pick-item{border-top:1px solid var(--stroke-soft)}
+.pick-check{
+  width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;
+  border:1.5px solid var(--stroke);background:var(--glass);
+  box-shadow:inset 0 1px 0 var(--rim-soft);color:transparent;
+  transition:background .2s ease,color .2s ease,border-color .2s ease;
+}
+.pick-check svg{width:13px;height:13px}
+.pick-item[aria-pressed="true"] .pick-check,.img-tile[aria-pressed="true"] .pick-check{
+  background:var(--accent);border-color:rgba(255,255,255,.5);color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 12px rgba(var(--accent-rgb),.4)}
+.pick-main{min-width:0;flex:1}
+.pick-main strong{display:block;font-size:13.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick-main span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pick-dur{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.pick-head{display:flex;align-items:center;gap:10px;margin-top:16px}
+.pick-head .mini-seg{margin-left:auto}
+.mini-seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--track);border:1px solid var(--stroke-soft)}
+.mini-seg button{padding:5px 12px;border-radius:999px;font-size:12px;font-weight:650;color:var(--muted);min-height:28px}
+.mini-seg button.on{color:#fff;background:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.select-all{font-size:13px;font-weight:650;color:var(--accent-ink);padding:4px 2px;min-height:32px}
+.img-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.img-tile{
+  position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;padding:0;text-align:left;
+  border:1px solid var(--stroke-soft);
+  box-shadow:inset 0 1px 0 var(--rim-soft),0 6px 16px rgba(0,0,0,.14);
+}
+.img-tile .thumb{position:absolute;inset:0;display:grid;place-items:center}
+.img-tile .thumb svg{width:26px;height:26px;color:rgba(255,255,255,.75)}
+.img-tile::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.22),transparent 42%,rgba(0,0,0,.18))}
+.img-tile .pick-check{position:absolute;top:8px;right:8px;z-index:2;width:22px;height:22px;background:rgba(0,0,0,.28);border-color:rgba(255,255,255,.65)}
+.img-tile .img-size{position:absolute;left:9px;bottom:7px;z-index:2;font-size:10.5px;font-weight:650;color:#fff;
+  text-shadow:0 1px 4px rgba(0,0,0,.45);font-variant-numeric:tabular-nums}
+.thumb-a{background:linear-gradient(150deg,#5e9fe8,#1c5fb8)}
+.thumb-b{background:linear-gradient(150deg,#9db8d6,#4a6d99)}
+.thumb-c{background:linear-gradient(150deg,#7cc4e8,#2473b8)}
+.thumb-d{background:linear-gradient(150deg,#b8c6da,#7186a3)}
+.thumb-e{background:linear-gradient(150deg,#4a90d9,#0a4d99)}
+.thumb-f{background:linear-gradient(150deg,#a8d4f0,#5b93c4)}
+
+/* notes under stage */
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}
+.note{border-radius:24px;padding:18px 20px}
+.note h3{margin:0 0 6px;font-size:14.5px;font-weight:700;letter-spacing:-.005em;display:flex;align-items:center;gap:9px}
+.note h3 svg{width:17px;height:17px;color:var(--accent-ink)}
+.note p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.6}
+.foot-note{margin-top:26px;text-align:center;color:var(--faint);font-size:12.5px;line-height:1.7}
+.foot-note strong{color:var(--muted)}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:50;
+  padding:11px 20px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--ink);
+  background:var(--glass-strong);border:1px solid var(--stroke);
+  box-shadow:inset 0 1px 0 var(--rim),var(--float-shadow);
+  backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
+  transition:opacity .3s ease,transform .3s ease;max-width:calc(100vw - 32px);text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:980px){
+  .stage{grid-template-columns:1fr}
+  .notes{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .wrap{padding:24px 14px 44px}
+  .m-head{padding:14px 16px}
+  .win-dots{display:none}
+  .m-tools{padding:14px 14px 2px}
+  .rows{padding:12px 10px 4px}
+  .row{grid-template-columns:38px minmax(0,1fr);gap:11px;padding:12px}
+  .row-actions{grid-column:2;justify-content:flex-end;margin-top:-4px}
+  .ficon{width:38px;height:38px}
+  .search-mini{flex:1 1 100%;margin-left:0;order:5}
+  .tiles{grid-template-columns:1fr}
+  .p-inner{padding:20px 18px;min-height:0}
+  .big-pct{font-size:40px}
+  .quality-grid{grid-template-columns:repeat(2,1fr)}
+  .img-grid{grid-template-columns:repeat(3,1fr)}
+  .add-row .btn-primary{padding:0 16px}
+  .float-bar button{padding:8px 12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .liquid-shine,.liquid-indet,.flash .liquid-flash{animation:none}
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <p class="eyebrow">BoltDM · Version 3.0</p>
+      <h1>Liquid <em>Glass</em> UI</h1>
+      <p class="caption">Design preview. The new interface for the Download Manager and Download Popup, launching after the known bug fixes.</p>
+    </div>
+    <div class="top-actions">
+      <span class="ver">PREVIEW</span>
+      <button class="pill-btn glass" id="themeBtn" type="button" aria-label="Toggle light and dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <span id="themeLabel">Light</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- ================= MANAGER ================= -->
+    <section aria-label="Download Manager preview">
+      <p class="col-label">Download Manager</p>
+      <div class="window">
+        <div class="m-head">
+          <div class="logo" aria-hidden="true"><b>B</b>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
+          </div>
+          <div class="brand"><strong>BoltDM</strong><span>Download Manager</span></div>
+          <div class="head-speed"><strong id="totalSpeed">18.4 MB/s</strong><span>Total speed</span></div>
+          <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+
+        <div class="m-tools">
+          <form class="add-row" id="addForm">
+            <label class="field">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+              <input id="addInput" type="text" placeholder="Paste a download link…" autocomplete="off" aria-label="Download link">
+            </label>
+            <button class="btn-primary" type="submit">Add</button>
+          </form>
+          <div class="batch-row">
+            <button class="batch-toggle" id="batchToggle" type="button" aria-expanded="false" aria-controls="batchPanel">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              Batch add
+            </button>
+          </div>
+          <div class="batch-panel glass" id="batchPanel">
+            <textarea id="batchInput" aria-label="Multiple download links, one per line" placeholder="One link per line…">https://example.com/fonts/Instrument-Sans.zip
+https://example.com/mockups/Phone-Mockup.psd</textarea>
+            <div class="batch-actions">
+              <span>One link per line</span>
+              <button class="btn-primary" id="batchAddBtn" type="button">Add all</button>
+            </div>
+          </div>
+          <div class="filter-row" role="tablist" aria-label="Filter downloads">
+            <button class="chip on" type="button" data-filter="all">All</button>
+            <button class="chip" type="button" data-filter="downloading">Downloading</button>
+            <button class="chip" type="button" data-filter="paused">Paused</button>
+            <button class="chip" type="button" data-filter="complete">Complete</button>
+            <label class="field search-mini">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="searchInput" type="text" placeholder="Search" autocomplete="off" aria-label="Search downloads">
+            </label>
+          </div>
+        </div>
+
+        <div class="rows" id="rows"></div>
+        <p class="empty" id="emptyMsg" hidden>Nothing here.</p>
+
+        <div class="float-bar glass" role="group" aria-label="Download actions">
+          <button type="button" id="pauseAllBtn">
+            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.4"/><rect x="14" y="5" width="4" height="14" rx="1.4"/></svg>
+            Pause all
+          </button>
+          <span class="sep" aria-hidden="true"></span>
+          <button type="button" id="resumeAllBtn">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.87l10-6.5a1 1 0 0 0 0-1.74l-10-6.5A1 1 0 0 0 8 5.5Z"/></svg>
+            Resume all
+          </button>
+          <span class="sep" aria-hidden="true"></span>
+          <button type="button" id="clearHistoryBtn" class="danger-txt">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg>
+            Clear history
+          </button>
+        </div>
+
+        <div class="m-foot">
+          <div class="tiles">
+            <div class="tile glass"><small>Save to</small><span class="tile-val">D:\Downloads\BoltDM</span></div>
+            <div class="tile glass"><small>Connections</small>
+              <div class="seg" id="connSeg" role="group" aria-label="Connections">
+                <span class="seg-thumb" aria-hidden="true"></span>
+                <button type="button">8</button><button type="button" class="on">16</button><button type="button">32</button>
+              </div>
+            </div>
+            <div class="tile glass"><small>Category folders</small>
+              <div class="tile-row">
+                <span id="catState">On</span>
+                <button class="switch" id="catSwitch" type="button" role="switch" aria-checked="true" aria-label="Category folders"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="credit">Developed by Jahirul Islam (Jahirul Studio)</p>
+      </div>
+    </section>
+
+    <!-- ================= POPUP ================= -->
+    <section aria-label="Download Popup preview">
+      <p class="col-label">Download Popup</p>
+      <div class="popup-tabs" role="tablist" aria-label="Popup states">
+        <button class="chip on" type="button" data-state="confirm">Confirm</button>
+        <button class="chip" type="button" data-state="progress">Progress</button>
+        <button class="chip" type="button" data-state="complete">Complete</button>
+        <button class="chip" type="button" data-state="quality">Video quality</button>
+        <button class="chip" type="button" data-state="playlist">Playlist</button>
+        <button class="chip" type="button" data-state="images">All images</button>
+        <button class="chip" type="button" data-state="duplicate">Duplicate</button>
+        <button class="chip" type="button" data-state="warning">Program file</button>
+        <button class="chip" type="button" data-state="queued">Queued</button>
+        <button class="chip" type="button" data-state="error">Error</button>
+      </div>
+
+      <div class="window popup">
+        <div class="p-inner">
+
+          <!-- Confirm -->
+          <div class="p-state on" data-panel="confirm">
+            <p class="p-kicker">New download</p>
+            <h2 class="p-title">Surreal-Winter-PSD.zip</h2>
+            <p class="p-sub">412 MB · behance.net</p>
+            <dl class="p-card glass" style="margin-bottom:0">
+              <div class="kv"><dt>Size</dt><dd>412 MB</dd></div>
+              <div class="kv"><dt>Type</dt><dd>ZIP archive</dd></div>
+              <div class="kv"><dt>Save to</dt><dd>D:\Downloads\BoltDM\Compressed</dd></div>
+            </dl>
+            <div class="p-actions glass">
+              <button class="btn-ghost" type="button" data-toast="Download cancelled">Cancel</button>
+              <button class="btn-primary" type="button" data-start>Start download</button>
+            </div>
+          </div>
+
+          <!-- Progress -->
+          <div class="p-state" data-panel="progress" id="progressPanel">
+            <p class="p-kicker">Downloading</p>
+            <h2 class="p-title" style="font-size:16.5px">Surreal-Winter-PSD.zip</h2>
+            <p class="big-pct"><span id="bigPct">38</span><small>%</small></p>
+            <div class="liquid big" id="bigLiquid"></div>
+            <div class="p-stats">
+              <div><small>Speed</small><span id="pSpeed">18.4 MB/s</span></div>
+              <div><small>Time left</small><span id="pEta">14 sec</span></div>
+              <div><small>Downloaded</small><span id="pDone">157 / 412 MB</span></div>
+            </div>
+            <div class="p-actions glass">
+              <button class="btn-ghost" type="button" id="popupPause">Pause</button>
+              <button class="btn-ghost" type="button" data-goto="confirm">Cancel</button>
+            </div>
+          </div>
+
+          <!-- Complete -->
+          <div class="p-state" data-panel="complete">
+            <div class="check-wrap"><div class="state-ring ring-green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>
+            </div></div>
+            <h2 class="p-title center" style="margin-top:12px">Download complete</h2>
+            <p class="p-sub center">Surreal-Winter-PSD.zip · 412 MB</p>
+            <dl class="p-card glass" style="margin-bottom:0">
+              <div class="kv"><dt>Saved to</dt><dd>D:\Downloads\BoltDM\Compressed</dd></div>
+              <div class="kv"><dt>Average speed</dt><dd>17.9 MB/s</dd></div>
+            </dl>
+            <div class="p-actions glass">
+              <button class="btn-ghost" type="button" data-toast="Opening folder…">Open folder</button>
+              <button class="btn-primary" type="button" data-toast="Opening file…">Open file</button>
+            </div>
+          </div>
+
+          <!-- Quality -->
+          <div class="p-state" data-panel="quality">
+            <p class="p-kicker">Video download</p>
+            <h2 class="p-title" style="font-size:16.5px">Every Scoop Changes the Atmosphere — UNIKAI</h2>
+            <p class="p-sub">youtube.com · 0:42</p>
+            <div class="quality-grid" id="qualityGrid">
+              <button class="q-chip" type="button"><strong>2160p</strong><span>4K · 96 MB</span></button>
+              <button class="q-chip" type="button"><strong>1440p</strong><span>QHD · 54 MB</span></button>
+              <button class="q-chip on" type="button"><strong>1080p</strong><span>Full HD · 31 MB</span></button>
+              <button class="q-chip" type="button"><strong>720p</strong><span>HD · 17 MB</span></button>
+              <button class="q-chip" type="button"><strong>480p</strong><span>9 MB</span></button>
+              <button class="q-chip" type="button"><strong>Audio</strong><span>M4A · 1.2 MB</span></button>
+            </div>
+            <div class="p-actions glass">
+              <button class="btn-ghost" type="button" data-toast="Download cancelled">Cancel</button>
+              <button class="btn-primary" type="button" id="qualityBtn">Download 1080p</button>
+            </div>
+          </div>
+
+          <!-- Playlist -->
+          <div class="p-state" data-panel="playlist">
+            <p class="p-kicker">Playlist download</p>
+            <h2 class="p-title" style="font-size:16.5px">UNIKAI — Campaign Films</h2>
+            <p class="p-sub">youtube.com · 4 videos</p>
+            <div class="pick-list glass" id="playlistList"></div>
+            <div class="pick-head">
+              <span class="p-sub" style="margin:0">Quality</span>
+              <div class="mini-seg" id="playlistQuality" role="group" aria-label="Playlist quality">
+                <button type="button" class="on">1080p</button>
+                <button type="button">720p</button>
+                <button type="button">Audio</button>
+              </div>
+            </div>
+            <div class="p-actions glass">
+              <button class="btn-ghost" type="button" data-toast="Download cancelled">Cancel</button>
+              <button class="btn-primary" type="button" id="playlistBtn">Download 3 videos</button>
+            </div>
+          </div>
+
+          <!-- All images -->
+          <div class="p-state" data-panel="images">
+            <p class="p-kicker">All images</p>
+            <h2 class="p-title" style="font-size:16.5px">Surreal Winter — Project Images</h2>
+            <p class="p-sub">behance.net · 6 images, full size</p>
+            <div class="pick-head" style="margin-top:12px">
+              <button class="select-all" id="imagesSelectAll" type="button">Select all</button>
+              <span class="p-sub" id="imagesCount" style="margin:0 0 0 auto">4 selected · 38 MB</span>
+            </div>
+            <div class="img-grid" id="imagesGrid"></div>
+            <div class="p-actions glass">
+              <button class="btn-ghost" type="button" data-toast="Download cancelled">Cancel</button>
+              <button class="btn-primary" type="button" id="imagesBtn">Download 4 images</button>
+            </div>
+          </div>
+
+          <!-- Duplicate -->
+          <div class="p-state" data-panel="duplicate">
+            <p class="p-kicker">Already downloaded</p>
+            <h2 class="p-title">Surreal-Winter-PSD.zip</h2>
+            <p class="p-sub">This file is already in your downloads.</p>
+            <dl class="p-card glass" style="margin-bottom:0">
+              <div class="kv"><dt>Existing file</dt><dd>412 MB · 12 Dec 2026</dd></div>
+              <div class="kv"><dt>Saved to</dt><dd>D:\Downloads\BoltDM\Compressed</dd></div>
+              <div class="kv"><dt>New file</dt><dd>412 MB · behance.net</dd></div>
+            </dl>
+            <div class="p-actions glass">
+              <button class="btn-ghost" type="button" data-toast="Opening existing file…">Open existing</button>
+              <button class="btn-primary" type="button" data-start>Download anyway</button>
+            </div>
+          </div>
+
+          <!-- Program file warning -->
+          <div class="p-state" data-panel="warning">
+            <p class="p-kicker">New download</p>
+            <h2 class="p-title">BoltDM-Setup.exe</h2>
+            <p class="p-sub">18.6 MB · example.com</p>
+            <div class="warn-banner" role="alert">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4M12 17.5v.5"/></svg>
+              <div>
+                <strong>Program file</strong>
+                <p>.exe files can harm your PC. Only download programs from sources you trust.</p>
+              </div>
+            </div>
+            <dl class="p-card glass" style="margin-bottom:0">
+              <div class="kv"><dt>Type</dt><dd>Windows program</dd></div>
+              <div class="kv"><dt>Save to</dt><dd>D:\Downloads\BoltDM\Programs</dd></div>
+            </dl>
+            <div class="p-actions glass">
+              <button class="btn-ghost" type="button" data-toast="Download cancelled">Cancel</button>
+              <button class="btn-primary danger" type="button" data-start>Download anyway</button>
+            </div>
+          </div>
+
+          <!-- Queued (offline) -->
+          <div class="p-state" data-panel="queued">
+            <div class="check-wrap"><div class="state-ring ring-neutral">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 19a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 17.8 8.6 4.2 4.2 0 0 1 17.5 17"/><path d="m4 4 16 16"/></svg>
+            </div></div>
+            <h2 class="p-title center" style="margin-top:12px">Queued</h2>
+            <p class="p-sub center">No connection. This download will start<br>automatically when you are back online.</p>
+            <dl class="p-card glass" style="margin-bottom:0">
+              <div class="kv"><dt>File</dt><dd>Surreal-Winter-PSD.zip</dd></div>
+              <div class="kv"><dt>Position in queue</dt><dd>1 of 1</dd></div>
+            </dl>
+            <div class="p-actions glass">
+              <button class="btn-ghost" type="button" data-toast="Removed from queue">Cancel</button>
+              <button class="btn-primary" type="button" data-toast="Still offline — will retry automatically">Retry now</button>
+            </div>
+          </div>
+
+          <!-- Error -->
+          <div class="p-state" data-panel="error">
+            <div class="check-wrap"><div class="state-ring ring-red">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 6v8M12 17.5v.5"/></svg>
+            </div></div>
+            <h2 class="p-title center" style="margin-top:12px">Download failed</h2>
+            <p class="p-sub center">The server stopped responding.</p>
+            <dl class="p-card glass" style="margin-bottom:0">
+              <div class="kv"><dt>File</dt><dd>Surreal-Winter-PSD.zip</dd></div>
+              <div class="kv"><dt>Downloaded</dt><dd>157 of 412 MB · kept for resume</dd></div>
+              <div class="kv"><dt>Error</dt><dd>HTTP 503</dd></div>
+            </dl>
+            <div class="p-actions glass">
+              <button class="btn-ghost" type="button" data-toast="Opening source page…">Open source page</button>
+              <button class="btn-primary" type="button" data-start>Retry</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      <p class="foot-note" style="text-align:left;margin-top:14px">Popup size 720 × 470. Try the states above — the progress demo is live.</p>
+    </section>
+  </main>
+
+  <section class="notes" aria-label="Design notes">
+    <div class="note glass">
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3c3 4.2 6 7.6 6 11a6 6 0 1 1-12 0c0-3.4 3-6.8 6-11Z"/></svg>Progress bar</h3>
+      <p>Windows 10 style. A flat bar with one smooth green gradient, light at the top easing into deeper green below, and a soft shine that sweeps across while downloading. Paused, it turns gray. Complete, it rests full green.</p>
+    </div>
+    <div class="note glass">
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/></svg>Minimal words</h3>
+      <p>Short labels, numbers first, generous space. Instrument Sans throughout, one clear hierarchy from file name to speed to time left. Nothing on screen that does not earn its place.</p>
+    </div>
+    <div class="note glass">
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg>Still lightweight</h3>
+      <p>Blur lives only on static panels, never on scrolling rows. Animation uses transform and opacity only, so the GPU carries the glass and download speed is untouched.</p>
+    </div>
+  </section>
+
+  <p class="foot-note"><strong>BoltDM 3.0</strong> · Liquid Glass UI preview<br>Developed by Jahirul Islam (Jahirul Studio)</p>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s, c){ return (c||document).querySelector(s); };
+  var $$ = function(s, c){ return Array.prototype.slice.call((c||document).querySelectorAll(s)); };
+
+  /* ---------- progress bar builder (Windows 10 flat gradient) ---------- */
+  function makeLiquid(el, pct){
+    el.innerHTML =
+      '<div class="liquid-fill" style="width:'+pct+'%">' +
+        '<span class="liquid-clip"><span class="liquid-shine"></span><span class="liquid-flash"></span></span>' +
+        '<span class="liquid-cap"></span>' +
+      '</div>' +
+      '<div class="liquid-indet"></div>';
+    return $(".liquid-fill", el);
+  }
+  function setFill(fill, pct){
+    if(!fill) return;
+    fill.style.width = pct + "%";
+  }
+  /* leading-edge glow + shine pace follow the shown download speed */
+  function applySpeed(fill, speed){
+    if(!fill) return;
+    var glow = Math.max(.2, Math.min(1, .35 + (speed - 10) / 15 * .65));
+    var dur = Math.max(2, Math.min(5.5, 5.5 - (speed - 10) * .233));
+    var g = glow.toFixed(2), d = dur.toFixed(1) + "s";
+    if(fill.dataset.glow !== g){ fill.dataset.glow = g; fill.style.setProperty("--glow", g); }
+    if(fill.dataset.shine !== d){ fill.dataset.shine = d; fill.style.setProperty("--shine-dur", d); }
+  }
+  var bigFill = makeLiquid($("#bigLiquid"), 38);
+
+  /* ---------- download data ---------- */
+  var ICONS = {
+    zip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v10M8 9l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
+    pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/></svg>',
+    vid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3Z" fill="currentColor" stroke="none"/></svg>',
+    img:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 3 3 3-3 5 5"/></svg>',
+    file:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/></svg>'
+  };
+  var ACT = {
+    pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.4"/><rect x="14" y="5" width="4" height="14" rx="1.4"/></svg>',
+    play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.87l10-6.5a1 1 0 0 0 0-1.74l-10-6.5A1 1 0 0 0 8 5.5Z"/></svg>',
+    folder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>',
+    x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+  };
+
+  var demo = { pct: 38, speed: 18.4, hold: 0, connecting: 0, cycle: 0 };
+  var downloads = [
+    {id:"main", name:"Surreal-Winter-PSD.zip", kind:"zip", sizeMB:412, size:"412 MB", status:"downloading", pct:38},
+    {id:"d2", name:"Pinterest-500K-Poster.psd", kind:"img", sizeMB:186, size:"186 MB", status:"downloading", pct:71, speed:6.2},
+    {id:"d3", name:"Every Scoop Changes the Atmosphere — UNIKAI.mp4", kind:"vid", sizeMB:31, size:"31 MB", status:"paused", pct:54},
+    {id:"d4", name:"Brand-Guideline-2027.pdf", kind:"pdf", sizeMB:24.6, size:"24.6 MB", status:"complete", pct:100},
+    {id:"d5", name:"Envato-Textures-Pack.zip", kind:"zip", sizeMB:1240, size:"1.24 GB", status:"complete", pct:100}
+  ];
+
+  var rowsEl = $("#rows");
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function metaHTML(d){
+    if(d.status === "downloading"){
+      if(d.id === "main" && demo.connecting > 0)
+        return '<span class="st-dl">Connecting</span> · ' + d.size;
+      var sp = d.id === "main" ? demo.speed : d.speed;
+      var eta = Math.max(1, Math.round(d.sizeMB * (1 - d.pct/100) / sp));
+      return '<span class="st-dl">Downloading</span> · ' + d.size + ' · ' + sp.toFixed(1) + ' MB/s · ' + eta + ' sec left';
+    }
+    if(d.status === "paused") return '<span class="st-pause">Paused</span> · ' + d.size + ' · ' + Math.round(d.sizeMB*d.pct/100) + ' MB saved';
+    return '<span class="st-done">Complete</span> · ' + d.size;
+  }
+  function renderRow(d){
+    var row = document.createElement("article");
+    row.className = "row" + (d.status==="paused" ? " is-paused" : "") + (d.status==="complete" ? " is-done" : "");
+    row.dataset.id = d.id; row.dataset.status = d.status; row.dataset.name = d.name.toLowerCase();
+    row.innerHTML =
+      '<div class="ficon">'+ICONS[d.kind]+'</div>' +
+      '<div class="row-main">' +
+        '<div class="row-top"><span class="fname" title="'+esc(d.name)+'">'+esc(d.name)+'</span><span class="pct">'+Math.floor(d.pct)+'%</span></div>' +
+        '<div class="liquid"></div>' +
+        '<p class="meta" style="margin:7px 0 0">'+metaHTML(d)+'</p>' +
+        (d.kind === "zip"
+          ? '<div class="zip-actions">' +
+              '<button class="zip-btn act-contents" type="button">Contents</button>' +
+              '<button class="zip-btn act-extract" type="button">Extract</button>' +
+            '</div>'
+          : '') +
+      '</div>' +
+      '<div class="row-actions">' +
+        (d.status !== "complete"
+          ? '<button class="icon-btn act-toggle" type="button" aria-label="'+(d.status==="paused"?"Resume":"Pause")+' '+esc(d.name)+'">'+(d.status==="paused"?ACT.play:ACT.pause)+'</button>'
+          : '') +
+        '<button class="icon-btn act-folder" type="button" aria-label="Open folder for '+esc(d.name)+'">'+ACT.folder+'</button>' +
+        '<button class="icon-btn act-remove" type="button" aria-label="Remove '+esc(d.name)+'">'+ACT.x+'</button>' +
+      '</div>';
+    d.el = row;
+    d.fill = makeLiquid($(".liquid", row), d.pct);
+    d.pctEl = $(".pct", row);
+    d.metaEl = $(".meta", row);
+    var toggle = $(".act-toggle", row);
+    if(toggle) toggle.addEventListener("click", function(){ toggleDownload(d); });
+    $(".act-folder", row).addEventListener("click", function(){ toast("Opening folder…"); });
+    var contents = $(".act-contents", row), extract = $(".act-extract", row);
+    if(contents) contents.addEventListener("click", function(){ toast("Showing contents of " + d.name); });
+    if(extract) extract.addEventListener("click", function(){
+      toast("Extracting " + d.name + "…");
+      setTimeout(function(){ toast("Extracted to D:\\Downloads\\BoltDM\\Compressed"); }, 1400);
+    });
+    $(".act-remove", row).addEventListener("click", function(){ removeDownload(d); });
+    return row;
+  }
+  function removeDownload(d){
+    d.el.classList.add("leaving");
+    setTimeout(function(){
+      downloads = downloads.filter(function(x){ return x !== d; });
+      d.el.remove(); applyFilter();
+    }, 300);
+  }
+  downloads.forEach(function(d){ rowsEl.appendChild(renderRow(d)); });
+
+  function setRowState(d){
+    d.el.dataset.status = d.status;
+    d.el.classList.toggle("is-paused", d.status === "paused");
+    d.el.classList.toggle("is-done", d.status === "complete");
+    d.metaEl.innerHTML = metaHTML(d);
+    var t = $(".act-toggle", d.el);
+    if(t){
+      t.innerHTML = d.status === "paused" ? ACT.play : ACT.pause;
+      t.style.display = d.status === "complete" ? "none" : "";
+    }
+  }
+  function toggleDownload(d){
+    if(d.status === "downloading"){ d.status = "paused"; }
+    else if(d.status === "paused"){ d.status = "downloading"; }
+    else return;
+    if(d.id === "main") syncPopupPause();
+    setRowState(d); applyFilter();
+  }
+
+  /* ---------- filter + search ---------- */
+  var activeFilter = "all";
+  function applyFilter(){
+    var q = $("#searchInput").value.trim().toLowerCase();
+    var visible = 0;
+    downloads.forEach(function(d){
+      var show = (activeFilter === "all" || d.status === activeFilter) &&
+                 (!q || d.name.toLowerCase().indexOf(q) !== -1);
+      d.el.hidden = !show;
+      if(show) visible++;
+    });
+    $("#emptyMsg").hidden = visible !== 0;
+  }
+  $$("[data-filter]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      $$("[data-filter]").forEach(function(b){ b.classList.remove("on"); });
+      btn.classList.add("on");
+      activeFilter = btn.dataset.filter;
+      applyFilter();
+    });
+  });
+  $("#searchInput").addEventListener("input", applyFilter);
+
+  /* ---------- add URL / batch add ---------- */
+  function kindFor(name){
+    var ext = (name.split(".").pop() || "").toLowerCase();
+    if(["zip","rar","7z"].indexOf(ext) !== -1) return "zip";
+    if(ext === "pdf") return "pdf";
+    if(["mp4","mkv","mov","webm"].indexOf(ext) !== -1) return "vid";
+    if(["psd","png","jpg","jpeg","webp","ai"].indexOf(ext) !== -1) return "img";
+    return "file";
+  }
+  function addDownload(url){
+    var name = url.split("/").filter(Boolean).pop() || "download";
+    try { name = decodeURIComponent(name); } catch(err){}
+    name = name.split("?")[0];
+    if(name.indexOf(".") === -1) name += ".zip";
+    var d = {id:"d"+Date.now()+Math.random(), name:name, kind:kindFor(name),
+             sizeMB:96, size:"96 MB", status:"downloading", pct:2, speed:9.4};
+    downloads.unshift(d);
+    rowsEl.insertBefore(renderRow(d), rowsEl.firstChild);
+    return d;
+  }
+  function resetFilter(){
+    activeFilter = "all";
+    $$("[data-filter]").forEach(function(b){ b.classList.toggle("on", b.dataset.filter === "all"); });
+    applyFilter();
+  }
+  $("#addForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var v = $("#addInput").value.trim();
+    if(!v){ toast("Paste a link first"); return; }
+    addDownload(v);
+    $("#addInput").value = "";
+    resetFilter();
+    toast("Added to downloads");
+  });
+  $("#batchToggle").addEventListener("click", function(){
+    var panel = $("#batchPanel");
+    var open = !panel.classList.contains("open");
+    panel.classList.toggle("open", open);
+    this.setAttribute("aria-expanded", String(open));
+    if(open) $("#batchInput").focus();
+  });
+  $("#batchAddBtn").addEventListener("click", function(){
+    var lines = $("#batchInput").value.split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
+    if(!lines.length){ toast("Paste at least one link"); return; }
+    lines.slice().reverse().forEach(addDownload);
+    $("#batchInput").value = "";
+    resetFilter();
+    toast(lines.length + (lines.length === 1 ? " download" : " downloads") + " added");
+  });
+
+  /* ---------- pause all / resume all / clear history ---------- */
+  $("#pauseAllBtn").addEventListener("click", function(){
+    var n = 0;
+    downloads.forEach(function(d){
+      if(d.status === "downloading"){ d.status = "paused"; setRowState(d); n++; }
+    });
+    syncPopupPause(); applyFilter();
+    toast(n ? "Paused " + n + (n === 1 ? " download" : " downloads") : "Nothing downloading");
+  });
+  $("#resumeAllBtn").addEventListener("click", function(){
+    var n = 0;
+    downloads.forEach(function(d){
+      if(d.status === "paused"){ d.status = "downloading"; setRowState(d); n++; }
+    });
+    syncPopupPause(); applyFilter();
+    toast(n ? "Resumed " + n + (n === 1 ? " download" : " downloads") : "Nothing paused");
+  });
+  $("#clearHistoryBtn").addEventListener("click", function(){
+    var done = downloads.filter(function(d){ return d.status === "complete"; });
+    if(!done.length){ toast("History is already clear"); return; }
+    done.forEach(removeDownload);
+    toast("Cleared " + done.length + (done.length === 1 ? " finished download" : " finished downloads"));
+  });
+
+  /* ---------- settings tiles ---------- */
+  var seg = $("#connSeg"), segThumb = $(".seg-thumb", seg);
+  function moveSegThumb(btn){
+    segThumb.style.left = btn.offsetLeft + "px";
+    segThumb.style.width = btn.offsetWidth + "px";
+  }
+  $$("button", seg).forEach(function(btn){
+    btn.addEventListener("click", function(){
+      $$("button", seg).forEach(function(b){ b.classList.remove("on"); });
+      btn.classList.add("on");
+      moveSegThumb(btn);
+      toast(btn.textContent + " connections");
+    });
+  });
+  requestAnimationFrame(function(){ moveSegThumb($("button.on", seg)); });
+  window.addEventListener("resize", function(){ moveSegThumb($("button.on", seg)); });
+
+  $("#catSwitch").addEventListener("click", function(){
+    var on = this.getAttribute("aria-checked") !== "true";
+    this.setAttribute("aria-checked", String(on));
+    $("#catState").textContent = on ? "On" : "Off";
+    toast("Category folders " + (on ? "on" : "off"));
+  });
+
+  /* ---------- popup states ---------- */
+  function showState(name){
+    $$("[data-state]").forEach(function(b){ b.classList.toggle("on", b.dataset.state === name); });
+    $$("[data-panel]").forEach(function(p){ p.classList.toggle("on", p.dataset.panel === name); });
+  }
+  $$("[data-state]").forEach(function(btn){
+    btn.addEventListener("click", function(){ showState(btn.dataset.state); });
+  });
+  $$("[data-goto]").forEach(function(btn){
+    btn.addEventListener("click", function(){ showState(btn.dataset.goto); toast("Download cancelled"); });
+  });
+  $$("[data-start]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      restartDemo();
+      showState("progress");
+    });
+  });
+  var qualityLabel = "1080p";
+  $$("#qualityGrid .q-chip").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      $$("#qualityGrid .q-chip").forEach(function(c){ c.classList.remove("on"); });
+      chip.classList.add("on");
+      qualityLabel = $("strong", chip).textContent;
+      $("#qualityBtn").textContent = "Download " + qualityLabel;
+    });
+  });
+  $("#qualityBtn").addEventListener("click", function(){
+    toast("Downloading " + qualityLabel + "…");
+    restartDemo();
+    showState("progress");
+  });
+
+  /* ---------- playlist picker ---------- */
+  var CHECK = '<span class="pick-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"/></svg></span>';
+  var playlist = [
+    {title:"Every Scoop Changes the Atmosphere", meta:"1080p · 31 MB", dur:"0:42", on:true},
+    {title:"UNIKAI — Behind the Scoop", meta:"1080p · 148 MB", dur:"2:18", on:true},
+    {title:"UNIKAI — Flavor Launch Film", meta:"1080p · 96 MB", dur:"1:05", on:true},
+    {title:"UNIKAI — Summer Teaser", meta:"1080p · 54 MB", dur:"0:30", on:false}
+  ];
+  var playlistQuality = "1080p";
+  function renderPlaylist(){
+    var list = $("#playlistList");
+    list.innerHTML = "";
+    playlist.forEach(function(item){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pick-item";
+      btn.setAttribute("aria-pressed", String(item.on));
+      btn.innerHTML = CHECK +
+        '<span class="pick-main"><strong>'+esc(item.title)+'</strong><span>'+esc(item.meta)+'</span></span>' +
+        '<span class="pick-dur">'+item.dur+'</span>';
+      btn.addEventListener("click", function(){
+        item.on = !item.on;
+        btn.setAttribute("aria-pressed", String(item.on));
+        syncPlaylistBtn();
+      });
+      list.appendChild(btn);
+    });
+    syncPlaylistBtn();
+  }
+  function syncPlaylistBtn(){
+    var n = playlist.filter(function(i){ return i.on; }).length;
+    $("#playlistBtn").textContent = n
+      ? "Download " + n + (n === 1 ? " video" : " videos") + " · " + playlistQuality
+      : "Select a video";
+  }
+  $$("#playlistQuality button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      $$("#playlistQuality button").forEach(function(b){ b.classList.remove("on"); });
+      btn.classList.add("on");
+      playlistQuality = btn.textContent;
+      syncPlaylistBtn();
+    });
+  });
+  $("#playlistBtn").addEventListener("click", function(){
+    var n = playlist.filter(function(i){ return i.on; }).length;
+    if(!n){ toast("Select at least one video"); return; }
+    toast("Downloading " + n + (n === 1 ? " video" : " videos") + " at " + playlistQuality + "…");
+    restartDemo();
+    showState("progress");
+  });
+  renderPlaylist();
+
+  /* ---------- all-images picker ---------- */
+  var images = [
+    {cls:"thumb-a", size:"12.4 MB", mb:12.4, on:true},
+    {cls:"thumb-b", size:"9.8 MB", mb:9.8, on:true},
+    {cls:"thumb-c", size:"8.1 MB", mb:8.1, on:true},
+    {cls:"thumb-d", size:"7.7 MB", mb:7.7, on:true},
+    {cls:"thumb-e", size:"11.2 MB", mb:11.2, on:false},
+    {cls:"thumb-f", size:"6.5 MB", mb:6.5, on:false}
+  ];
+  var IMG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 3 3 3-3 5 5"/></svg>';
+  function renderImages(){
+    var grid = $("#imagesGrid");
+    grid.innerHTML = "";
+    images.forEach(function(img, i){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "img-tile";
+      btn.setAttribute("aria-pressed", String(img.on));
+      btn.setAttribute("aria-label", "Image " + (i + 1) + ", " + img.size);
+      btn.innerHTML = '<span class="thumb '+img.cls+'">'+IMG_ICON+'</span>' + CHECK +
+        '<span class="img-size">'+img.size+'</span>';
+      btn.addEventListener("click", function(){
+        img.on = !img.on;
+        btn.setAttribute("aria-pressed", String(img.on));
+        syncImagesBtn();
+      });
+      grid.appendChild(btn);
+    });
+    syncImagesBtn();
+  }
+  function syncImagesBtn(){
+    var sel = images.filter(function(i){ return i.on; });
+    var mb = sel.reduce(function(sum, i){ return sum + i.mb; }, 0);
+    $("#imagesCount").textContent = sel.length + " selected · " + mb.toFixed(0) + " MB";
+    $("#imagesBtn").textContent = sel.length
+      ? "Download " + sel.length + (sel.length === 1 ? " image" : " images")
+      : "Select an image";
+    $("#imagesSelectAll").textContent = sel.length === images.length ? "Deselect all" : "Select all";
+  }
+  $("#imagesSelectAll").addEventListener("click", function(){
+    var allOn = images.every(function(i){ return i.on; });
+    images.forEach(function(i){ i.on = !allOn; });
+    renderImages();
+  });
+  $("#imagesBtn").addEventListener("click", function(){
+    var n = images.filter(function(i){ return i.on; }).length;
+    if(!n){ toast("Select at least one image"); return; }
+    toast("Downloading " + n + (n === 1 ? " image" : " images") + " at full size…");
+    restartDemo();
+    showState("progress");
+  });
+  renderImages();
+
+  /* ---------- toast ---------- */
+  var toastTimer;
+  function toast(msg){
+    var t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+  }
+  $$("[data-toast]").forEach(function(btn){
+    btn.addEventListener("click", function(){ toast(btn.dataset.toast); });
+  });
+
+  /* ---------- theme ---------- */
+  $("#themeBtn").addEventListener("click", function(){
+    var html = document.documentElement;
+    var light = html.dataset.theme !== "light";
+    html.dataset.theme = light ? "light" : "dark";
+    $("#themeLabel").textContent = light ? "Dark" : "Light";
+  });
+
+  /* ---------- live demo ---------- */
+  var main = downloads[0];
+  var progressPanel = $("#progressPanel");
+  var popupKicker = $(".p-kicker", progressPanel);
+  var bigPctSign = $(".big-pct small", progressPanel);
+  function syncConnecting(){
+    var on = demo.connecting > 0;
+    if(main.el) main.el.classList.toggle("is-connecting", on);
+    progressPanel.classList.toggle("is-connecting", on);
+  }
+  function restartDemo(){
+    demo.pct = 0; demo.hold = 0; demo.connecting = 1.5; demo.cycle++;
+    if(downloads.indexOf(main) === -1){
+      downloads.unshift(main);
+      rowsEl.insertBefore(renderRow(main), rowsEl.firstChild);
+      applyFilter();
+    }
+    if(main.status !== "downloading"){ main.status = "downloading"; setRowState(main); }
+    main.el.classList.remove("flash");
+    progressPanel.classList.remove("flash", "is-done");
+    if(main.metaEl) main.metaEl.innerHTML = metaHTML(main);
+    if(main.pctEl) main.pctEl.textContent = "Connecting…";
+    syncConnecting();
+    syncPopupPause();
+  }
+  function syncPopupPause(){
+    var paused = main.status === "paused";
+    $("#popupPause").textContent = paused ? "Resume" : "Pause";
+    $("#progressPanel").classList.toggle("is-paused", paused);
+  }
+  $("#popupPause").addEventListener("click", function(){ toggleDownload(main); });
+
+  var last = performance.now();
+  function tick(now){
+    var dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    var t = now / 1000;
+
+    /* main download */
+    if(demo.hold > 0){
+      /* completed: rest full green, then the next cycle starts Connecting */
+      demo.hold -= dt;
+      if(demo.hold <= 0 && downloads.indexOf(main) !== -1){
+        demo.pct = 0; demo.connecting = 1.5; demo.cycle++;
+        main.status = "downloading"; setRowState(main);
+        if(main.el) main.el.classList.remove("flash");
+        progressPanel.classList.remove("flash", "is-done");
+        syncConnecting(); syncPopupPause(); applyFilter();
+      }
+    } else if(main.status === "downloading"){
+      demo.speed = 18.4 + Math.sin(t * 1.7) * 2.1 + Math.sin(t * 4.3) * 0.7;
+      if(demo.connecting > 0){
+        demo.connecting -= dt;
+        if(demo.connecting <= 0){ demo.connecting = 0; syncConnecting(); }
+      } else {
+        demo.pct += (demo.speed / main.sizeMB) * 100 * dt * 2.2; /* demo pace */
+        if(demo.pct >= 100){
+          demo.pct = 100; demo.hold = 3;
+          main.pct = 100; main.status = "complete"; setRowState(main); applyFilter();
+          /* completion flash, then settle into the Complete state */
+          if(main.el) main.el.classList.add("flash");
+          progressPanel.classList.add("flash", "is-done");
+          var cycle = demo.cycle;
+          var watching = $('[data-panel="progress"]').classList.contains("on");
+          setTimeout(function(){
+            if(main.el) main.el.classList.remove("flash");
+            progressPanel.classList.remove("flash");
+            if(cycle !== demo.cycle || !watching) return;
+            showState("complete");
+            toast("Surreal-Winter-PSD.zip downloaded");
+          }, 700);
+        }
+      }
+    }
+    main.pct = demo.pct;
+    setFill(main.fill, demo.pct);
+    if(main.status === "downloading" && demo.connecting <= 0){
+      applySpeed(main.fill, demo.speed);
+      applySpeed(bigFill, demo.speed);
+    }
+    if(main.pctEl) main.pctEl.textContent =
+      demo.connecting > 0 ? "Connecting…" : Math.floor(demo.pct) + "%";
+    if(main.status === "downloading" && main.metaEl) main.metaEl.innerHTML = metaHTML(main);
+
+    /* second download creeps along */
+    var second = downloads.filter(function(d){ return d.id === "d2"; })[0];
+    var secondSpeed = 0;
+    if(second && second.status === "downloading"){
+      secondSpeed = second.speed + Math.sin(t * 2.3) * 0.8;
+      second.pct = Math.min(99, second.pct + (secondSpeed / second.sizeMB) * 100 * dt * 2.2);
+      setFill(second.fill, second.pct);
+      applySpeed(second.fill, secondSpeed);
+      second.pctEl.textContent = Math.floor(second.pct) + "%";
+      second.metaEl.innerHTML = metaHTML(second);
+    }
+    /* user-added downloads */
+    downloads.forEach(function(d){
+      if(d.id === "main" || d.id === "d2" || d.status !== "downloading") return;
+      d.pct = Math.min(99, d.pct + (d.speed / d.sizeMB) * 100 * dt * 2.2);
+      setFill(d.fill, d.pct);
+      applySpeed(d.fill, d.speed);
+      d.pctEl.textContent = Math.floor(d.pct) + "%";
+      d.metaEl.innerHTML = metaHTML(d);
+    });
+
+    /* popup + header sync */
+    setFill(bigFill, demo.pct);
+    var connecting = demo.connecting > 0;
+    $("#bigPct").textContent = connecting ? "—" : Math.floor(demo.pct);
+    bigPctSign.style.opacity = connecting ? "0" : "1";
+    popupKicker.textContent = connecting ? "Connecting…" : "Downloading";
+    var liveSpeed = main.status === "downloading" && demo.hold <= 0 && !connecting ? demo.speed : 0;
+    $("#pSpeed").textContent = liveSpeed.toFixed(1) + " MB/s";
+    var eta = liveSpeed > 0 ? Math.max(1, Math.round(main.sizeMB * (1 - demo.pct/100) / liveSpeed)) : 0;
+    $("#pEta").textContent = connecting ? "Connecting…"
+      : main.status === "paused" ? "Paused" : (eta ? eta + " sec" : "—");
+    $("#pDone").textContent = Math.round(main.sizeMB * demo.pct / 100) + " / " + main.sizeMB + " MB";
+    var total = liveSpeed + secondSpeed;
+    $("#totalSpeed").textContent = total.toFixed(1) + " MB/s";
+
+    requestAnimationFrame(tick);
+  }
+  syncPopupPause();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+[jdm] Jahirul Download Manager UI: http://127.0.0.1:16800/
+[jdm] Download folder: /home/hatch/workspace/download-manager/test/downloads
+[jdm] Connections per download: 1
+[aria2] 12/17 04:18:39 [[1;32mNOTICE[0m] IPv4 RPC: listening on TCP port 16801
+
+12/17 04:18:39 [[1;32mNOTICE[0m] IPv6 RPC: listening on TCP port 16801
+[jdm] aria2c ready (version 1.37.0).
+[aria2] [#e9f49a 11MiB/64MiB(17%) CN:16 DL:30MiB ETA:1s]
+
+12/17 04:18:44 [[1;32mNOTICE[0m] Serialized session to '/home/hatch/workspace/download-manager/aria2.session' successfully.
+[aria2] 12/17 04:18:45 [[1;32mNOTICE[0m] Download GID#e9f49abfc0857bd2 not complete: /home/hatch/workspace/download-manager/test/downloads/test-remove.bin
+[aria2] 12/17 04:18:48 [[1;32mNOTICE[0m] Serialized session to '/home/hatch/workspace/download-manager/aria2.session' successfully.
+[aria2] 12/17 04:18:49 [[1;32mNOTICE[0m] Serialized session to '/home/hatch/workspace/download-manager/aria2.session' successfully.
+[aria2] 12/17 04:18:51 [[1;32mNOTICE[0m] 3 second(s) has passed. Stopping application.
+[aria2] 12/17 04:18:51 [[1;32mNOTICE[0m] Emergency shutdown sequence commencing...

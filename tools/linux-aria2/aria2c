@@ -1,0 +1,6 @@
+#!/bin/sh
+# Wrapper for locally-extracted Linux aria2c (Ubuntu noble aria2 1.37.0+debian-1build3)
+# Sets LD_LIBRARY_PATH so bundled libaria2/libssh2/libcares are found without a system install.
+DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+export LD_LIBRARY_PATH="$DIR/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$DIR/usr/bin/aria2c" "$@"

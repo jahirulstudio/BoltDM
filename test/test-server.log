@@ -1,0 +1,78 @@
+[test-server] Generating /home/hatch/workspace/download-manager/test/testfile.bin (67108864 bytes)...
+[test-server] File: /home/hatch/workspace/download-manager/test/testfile.bin
+[test-server] Size: 67108864 bytes
+[test-server] SHA256: 8bb7390b79b48ca24354ca16de9a869c75ded3bb9a24a01befdd53481d4309fe
+[test-server] Listening on http://127.0.0.1:18080/testfile.bin
+[test-server] Throttle per connection: 2097152 bytes/s
+[test-server] #1 GET /testfile.bin (full file) | active connections: 1
+[test-server] #1 closed | active connections: 0
+[test-server] #2 GET /testfile.bin (full file) | active connections: 1
+[test-server] #3 GET /testfile.bin Range: bytes=33554432-37748735 | active connections: 2
+[test-server] #4 GET /testfile.bin Range: bytes=16777216-20971519 | active connections: 3
+[test-server] #5 GET /testfile.bin Range: bytes=50331648-54525951 | active connections: 4
+[test-server] #6 GET /testfile.bin Range: bytes=8388608-12582911 | active connections: 5
+[test-server] #7 GET /testfile.bin Range: bytes=25165824-29360127 | active connections: 6
+[test-server] #8 GET /testfile.bin Range: bytes=41943040-46137343 | active connections: 7
+[test-server] #9 GET /testfile.bin Range: bytes=58720256-62914559 | active connections: 8
+[test-server] #10 GET /testfile.bin Range: bytes=4194304-8388607 | active connections: 9
+[test-server] #11 GET /testfile.bin Range: bytes=12582912-16777215 | active connections: 10
+[test-server] #12 GET /testfile.bin Range: bytes=20971520-25165823 | active connections: 11
+[test-server] #13 GET /testfile.bin Range: bytes=29360128-33554431 | active connections: 12
+[test-server] #14 GET /testfile.bin Range: bytes=37748736-41943039 | active connections: 13
+[test-server] #15 GET /testfile.bin Range: bytes=46137344-50331647 | active connections: 14
+[test-server] #16 GET /testfile.bin Range: bytes=54525952-58720255 | active connections: 15
+[test-server] #17 GET /testfile.bin Range: bytes=62914560-67108863 | active connections: 16
+[test-server] #2 closed | active connections: 15
+[test-server] #3 closed | active connections: 14
+[test-server] #4 closed | active connections: 13
+[test-server] #5 closed | active connections: 12
+[test-server] #6 closed | active connections: 11
+[test-server] #7 closed | active connections: 10
+[test-server] #8 closed | active connections: 9
+[test-server] #9 closed | active connections: 8
+[test-server] #10 closed | active connections: 7
+[test-server] #11 closed | active connections: 6
+[test-server] #12 closed | active connections: 5
+[test-server] #13 closed | active connections: 4
+[test-server] #14 closed | active connections: 3
+[test-server] #15 closed | active connections: 2
+[test-server] #16 closed | active connections: 1
+[test-server] #17 closed | active connections: 0
+[test-server] #18 GET /testfile.bin (full file) | active connections: 1
+[test-server] #18 closed | active connections: 0
+[test-server] #19 GET /testfile.bin (full file) | active connections: 1
+[test-server] #19 closed | active connections: 0
+[test-server] #20 GET /testfile.bin Range: bytes=12713984-67108863 | active connections: 1
+[test-server] #20 closed | active connections: 0
+[test-server] #21 GET /testfile.bin (full file) | active connections: 1
+[test-server] #22 GET /testfile.bin Range: bytes=33554432-37748735 | active connections: 2
+[test-server] #23 GET /testfile.bin Range: bytes=16777216-20971519 | active connections: 3
+[test-server] #24 GET /testfile.bin Range: bytes=50331648-54525951 | active connections: 4
+[test-server] #25 GET /testfile.bin Range: bytes=8388608-12582911 | active connections: 5
+[test-server] #26 GET /testfile.bin Range: bytes=25165824-29360127 | active connections: 6
+[test-server] #27 GET /testfile.bin Range: bytes=41943040-46137343 | active connections: 7
+[test-server] #28 GET /testfile.bin Range: bytes=58720256-62914559 | active connections: 8
+[test-server] #29 GET /testfile.bin Range: bytes=4194304-8388607 | active connections: 9
+[test-server] #30 GET /testfile.bin Range: bytes=12582912-16777215 | active connections: 10
+[test-server] #31 GET /testfile.bin Range: bytes=20971520-25165823 | active connections: 11
+[test-server] #32 GET /testfile.bin Range: bytes=29360128-33554431 | active connections: 12
+[test-server] #33 GET /testfile.bin Range: bytes=37748736-41943039 | active connections: 13
+[test-server] #34 GET /testfile.bin Range: bytes=46137344-50331647 | active connections: 14
+[test-server] #35 GET /testfile.bin Range: bytes=54525952-58720255 | active connections: 15
+[test-server] #36 GET /testfile.bin Range: bytes=62914560-67108863 | active connections: 16
+[test-server] #21 closed | active connections: 15
+[test-server] #36 closed | active connections: 14
+[test-server] #35 closed | active connections: 13
+[test-server] #34 closed | active connections: 12
+[test-server] #33 closed | active connections: 11
+[test-server] #32 closed | active connections: 10
+[test-server] #31 closed | active connections: 9
+[test-server] #30 closed | active connections: 8
+[test-server] #29 closed | active connections: 7
+[test-server] #28 closed | active connections: 6
+[test-server] #27 closed | active connections: 5
+[test-server] #26 closed | active connections: 4
+[test-server] #25 closed | active connections: 3
+[test-server] #24 closed | active connections: 2
+[test-server] #23 closed | active connections: 1
+[test-server] #22 closed | active connections: 0
