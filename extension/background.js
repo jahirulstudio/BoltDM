@@ -133,14 +133,34 @@ function getRequestContext(url) {
 
 let healthCache = { ts: 0, online: false, status: null };
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 3000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+let apiToken = "";
+async function refreshApiToken() {
   try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
+    const res = await fetch(`${API_BASE}/api/session`);
+    const data = await res.json().catch(() => ({}));
+    if (data && data.token) apiToken = data.token;
+  } catch (_) {}
+  return apiToken;
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 3000) {
+  const attempt = async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const headers = { ...(options.headers || {}) };
+      if (apiToken) headers["X-BoltDM-Token"] = apiToken;
+      return await fetch(url, { ...options, headers, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  let res = await attempt();
+  if (res.status === 401 && !url.endsWith("/api/session")) {
+    await refreshApiToken();
+    res = await attempt();
   }
+  return res;
 }
 
 async function checkHealth(force = false) {

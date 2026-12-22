@@ -5,10 +5,10 @@
 !define APPNAME "BoltDM"
 !define COMPANY "Jahirul Studio"
 !ifndef APPVERSION
-  !define APPVERSION "2.1.19"
+  !define APPVERSION "2.1.20"
 !endif
 !ifndef EXTVER
-  !define EXTVER "0.4.6"
+  !define EXTVER "0.4.7"
 !endif
 !ifndef EXTID
   !define EXTID "ohldboliageoknhjodjbaedcgppdhpam"
@@ -23,12 +23,12 @@ InstallDirRegKey HKCU "Software\BoltDM" "InstallDir"
 SetCompressor /SOLID lzma
 BrandingText "Developed by Jahirul Islam (Jahirul Studio)"
 
-VIProductVersion "2.1.19.0"
+VIProductVersion "2.1.20.0"
 VIAddVersionKey "ProductName" "BoltDM"
 VIAddVersionKey "CompanyName" "Jahirul Studio"
 VIAddVersionKey "FileDescription" "BoltDM Setup"
-VIAddVersionKey "FileVersion" "2.1.19.0"
-VIAddVersionKey "ProductVersion" "2.1.19.0"
+VIAddVersionKey "FileVersion" "2.1.20.0"
+VIAddVersionKey "ProductVersion" "2.1.20.0"
 VIAddVersionKey "LegalCopyright" "Copyright Jahirul Islam"
 
 !include "MUI2.nsh"
@@ -62,9 +62,9 @@ Section "BoltDM" SecApp
   nsExec::ExecToLog 'taskkill /IM BoltDM.exe /F'
   Sleep 800
 
-  File "..\package-v2119\BoltDM.exe"
-  File "..\package-v2119\FIRST-RUN-v2119.md"
-  Rename "$INSTDIR\FIRST-RUN-v2119.md" "$INSTDIR\FIRST-RUN.md"
+  File "..\package-v2120\BoltDM.exe"
+  File "..\package-v2120\FIRST-RUN-v2120.md"
+  Rename "$INSTDIR\FIRST-RUN-v2120.md" "$INSTDIR\FIRST-RUN.md"
 
   CreateDirectory "$SMPROGRAMS\BoltDM"
   CreateShortcut "$SMPROGRAMS\BoltDM\BoltDM.lnk" "$INSTDIR\BoltDM.exe"

@@ -189,3 +189,13 @@ Jahirul gave the build go at 23:44 ("ok start now") before v2.1.16 retest feedba
 
 - UI note (23 Dec 2026): dark only, no light version (theme toggle removed). Popup action bar: ghost buttons get own glass fill so Pause/Cancel read as two buttons.
 - UI note (23 Dec 2026): no outer shape box around popup buttons; buttons stand alone.
+
+## v2.1.19 shipped 23 Dec 2026
+- Items 27-34 done. Setup 58,270,344 B sha256 7d1f9dd5...cf00, Drive id 1WKJGXvHbmLU7H5JS_QOHOQk4ntVlZ1AH. Zip 70,053,969 B sha256 957be055...a7ba, Drive id 1yfasI_W5lA8RTc6olSjgKyuLEWN3JBgd. Extension 0.4.6.
+- Update report format (user, 23 Dec 2026): What's new / Bug fix / Instructions, professional coding words.
+- GitHub: local repo committed (938776c, signing excluded), push pending gh login by user.
+- Security hardening to 10/10 requested 23 Dec 2026: analysis first, list, fix on approval.
+- Release rule (23 Dec 2026, hard): 2.1.19 to GitHub untested; bug reports become GitHub issues; update per 20 bugs unless major.
+
+## v2.1.20 shipped 23 Dec 2026 (security hardening)
+- Session API token, exact extension origin, SSRF guard, redirect header strip, server timeouts. Setup sha256 ec8ee472...f0f9 Drive 1-Mqi-nNskne06KkUJnoLIS85yNp6SZZS; zip 50020a15...7489 Drive 1Y4CcGeN3vBTK2CPviWi-uCL8_ADut2CF. Extension 0.4.7.

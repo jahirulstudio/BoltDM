@@ -33,7 +33,7 @@ const (
 	port    = 16800
 	rpcPort = 16801
 	uiURL   = "http://127.0.0.1:16800/"
-	version = "2.1.19"
+	version = "2.1.20"
 )
 
 // Developer links, shown in the manager page, extension popup and tray.
@@ -492,7 +492,12 @@ func main() {
 	startCompletionWatcher()
 	startEngineAutoUpdate()
 
-	srv := &http.Server{Addr: host + ":" + strconv.Itoa(port), Handler: routes()}
+	srv := &http.Server{
+		Addr: host + ":" + strconv.Itoa(port), Handler: routes(),
+		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 60 * time.Second,
+		WriteTimeout: 120 * time.Second, IdleTimeout: 120 * time.Second,
+		MaxHeaderBytes: 64 << 10,
+	}
 	go func() {
 		log.Printf("manager page: %s", uiURL)
 		log.Printf("download folder: %s", getSettings().DownloadDir)

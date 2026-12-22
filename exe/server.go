@@ -18,6 +18,7 @@ import (
 func routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", handleRoot)
+	mux.HandleFunc("/api/session", handleSession)
 	mux.HandleFunc("/api/status", handleStatus)
 	mux.HandleFunc("/api/downloads", handleDownloads)
 	mux.HandleFunc("/api/settings", handleSettings)
@@ -70,23 +71,24 @@ func originGuard(next http.Handler) http.Handler {
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		origin := r.Header.Get("Origin")
-		allowed := origin == "" ||
-			strings.HasPrefix(origin, "chrome-extension://") ||
-			strings.HasPrefix(origin, "moz-extension://") ||
-			origin == "http://127.0.0.1:16800" ||
-			origin == "http://localhost:16800"
-		if !allowed {
+		if !allowedOrigin(origin) {
 			log.Printf("blocked API request from origin %s (%s %s)", origin, r.Method, r.URL.Path)
 			sendError(w, http.StatusForbidden, "This API only accepts requests from BoltDM itself.")
 			return
 		}
-		if strings.HasPrefix(origin, "chrome-extension://") || strings.HasPrefix(origin, "moz-extension://") {
+		if origin == "chrome-extension://"+extensionID {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-BoltDM-Token")
 		}
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		// Per-session token on every API route except the session
+		// handshake itself (already origin-gated above).
+		if strings.HasPrefix(r.URL.Path, "/api/") && r.URL.Path != "/api/session" && !validAPIToken(r) {
+			sendError(w, http.StatusUnauthorized, "BoltDM session token required.")
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -156,7 +158,12 @@ func handleRoot(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	_, _ = w.Write(uiHTML)
+	page := strings.Replace(string(uiHTML), "__BOLTDM_TOKEN__", apiToken(), 1)
+	_, _ = w.Write([]byte(page))
+}
+
+func handleSession(w http.ResponseWriter, r *http.Request) {
+	sendJSON(w, http.StatusOK, map[string]any{"ok": true, "token": apiToken()})
 }
 
 func handleStatus(w http.ResponseWriter, r *http.Request) {
@@ -418,6 +425,11 @@ func handleAdd(w http.ResponseWriter, r *http.Request) {
 		sendError(w, http.StatusBadRequest, "A download url is required.")
 		return
 	}
+
+	if err := validateDownloadURL(target); err != nil {
+		sendError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	gid, dupGid, dupName, status, errMsg := addOneDownload(body)
 	if dupGid != "" {
 		sendJSON(w, http.StatusOK, map[string]any{
@@ -437,6 +449,9 @@ func handleAdd(w http.ResponseWriter, r *http.Request) {
 // It returns either a gid, a duplicate marker, or an error.
 func addOneDownload(body map[string]any) (gid, dupGid, dupName string, status int, errMsg string) {
 	target := rewriteDownloadURL(strings.TrimSpace(strField(body, "url")))
+	if err := validateDownloadURL(target); err != nil {
+		return "", "", "", http.StatusBadRequest, err.Error()
+	}
 	if force, _ := body["force"].(bool); !force {
 		if dg, dn, found := findDuplicate(target); found {
 			return "", dg, dn, http.StatusOK, ""
@@ -855,6 +870,11 @@ func handleVideoFormats(w http.ResponseWriter, r *http.Request) {
 		sendError(w, http.StatusBadRequest, "A video page url is required.")
 		return
 	}
+
+	if err := validateDownloadURL(target); err != nil {
+		sendError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	title, duration, qualities, err := fetchVideoFormats(target, strField(body, "cookies"))
 	if err != nil {
 		sendError(w, http.StatusBadGateway, friendlyVideoError(err.Error(), err))
@@ -887,6 +907,11 @@ func handleVideoPlaylist(w http.ResponseWriter, r *http.Request) {
 		sendError(w, http.StatusBadRequest, "A playlist url is required.")
 		return
 	}
+
+	if err := validateDownloadURL(target); err != nil {
+		sendError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	title, entries, err := fetchPlaylist(target, strField(body, "cookies"))
 	if err != nil {
 		sendError(w, http.StatusBadGateway, friendlyVideoError(err.Error(), err))
@@ -908,6 +933,11 @@ func handlePlaylistDownload(w http.ResponseWriter, r *http.Request) {
 	target := strings.TrimSpace(strField(body, "url"))
 	if target == "" {
 		sendError(w, http.StatusBadRequest, "A playlist url is required.")
+		return
+	}
+
+	if err := validateDownloadURL(target); err != nil {
+		sendError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	_, entries, err := fetchPlaylist(target, strField(body, "cookies"))
@@ -964,6 +994,11 @@ func handleVideoDownload(w http.ResponseWriter, r *http.Request) {
 		sendError(w, http.StatusBadRequest, "A video page url is required.")
 		return
 	}
+
+	if err := validateDownloadURL(target); err != nil {
+		sendError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	if force, _ := body["force"].(bool); !force {
 		if dupGid, dupName, found := findDuplicate(target); found {
 			sendJSON(w, http.StatusOK, map[string]any{
@@ -1013,6 +1048,11 @@ func handleProbe(w http.ResponseWriter, r *http.Request) {
 	target := strings.TrimSpace(strField(body, "url"))
 	if target == "" {
 		sendError(w, http.StatusBadRequest, "A download url is required.")
+		return
+	}
+
+	if err := validateDownloadURL(target); err != nil {
+		sendError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	size, filename, contentType, resumable := probeURL(rewriteDownloadURL(target), body)

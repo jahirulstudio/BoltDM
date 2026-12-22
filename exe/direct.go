@@ -51,7 +51,7 @@ var (
 )
 
 func directHTTPClient() *http.Client {
-	return http.DefaultClient
+	return &http.Client{CheckRedirect: stripCrossHostHeaders}
 }
 
 func startDirectDownload(info *addInfo) string {

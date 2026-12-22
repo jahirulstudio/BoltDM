@@ -2,6 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<meta name="boltdm-token" content="__BOLTDM_TOKEN__">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BoltDM — Download Manager</title>
 <style>
@@ -458,7 +459,7 @@ button:disabled{opacity:.5;cursor:default}
       <div class="logo" aria-hidden="true"><b>B</b>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
       </div>
-      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.1.19</span></span></div>
+      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.1.20</span></span></div>
       <div class="head-speed"><strong id="totalSpeed">0 B/s</strong><span>Total speed</span></div>
       <button class="icon-btn danger-icon" id="shutdownBtn" type="button" title="Shut down BoltDM" aria-label="Shut down BoltDM">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/></svg>
@@ -620,6 +621,10 @@ function formatEta(seconds) {
 }
 
 function api(path, options) {
+  options = options || {};
+  options.headers = Object.assign({}, options.headers, {
+    'X-BoltDM-Token': document.querySelector('meta[name="boltdm-token"]').content
+  });
   return fetch(path, options).then(function (res) {
     return res.json().then(function (data) {
       if (!res.ok) throw new Error(data && data.error ? data.error : 'Request failed (' + res.status + ')');

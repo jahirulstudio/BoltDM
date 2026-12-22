@@ -411,7 +411,6 @@ func logMOTWHint() {
 // extensions unless the ID is in ExtensionInstallAllowlist. The
 // installer writes it; the app self-heals it at startup so zip
 // installs and policy cleanups recover on their own.
-const extensionID = "ohldboliageoknhjodjbaedcgppdhpam"
 const allowlistKeyPath = `Software\Policies\Google\Chrome\ExtensionInstallAllowlist`
 
 func ensureExtensionAllowlist() {

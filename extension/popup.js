@@ -29,7 +29,9 @@ async function refreshStatus() {
     const timer = setTimeout(() => controller.abort(), 2000);
     let res;
     try {
-      res = await fetch(STATUS_URL, { method: "GET", signal: controller.signal });
+      const sess = await fetch(`${API_BASE}/api/session`).then((r) => r.json()).catch(() => ({}));
+      res = await fetch(STATUS_URL, { method: "GET", signal: controller.signal,
+        headers: sess.token ? { "X-BoltDM-Token": sess.token } : {} });
     } finally {
       clearTimeout(timer);
     }
