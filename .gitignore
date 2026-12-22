@@ -13,3 +13,4 @@ tmp/
 aria2.session
 config.json
 *.zip
+test/downloads/
