@@ -39,8 +39,12 @@ func validAPIToken(r *http.Request) bool {
 }
 
 func allowedOrigin(origin string) bool {
+	// Any extension origin may talk to the API; the per-session token
+	// is the real gate. Pinning one extension ID broke downloads when
+	// the installed extension carried a different ID (v2.1.20, 403).
 	return origin == "" ||
-		origin == "chrome-extension://"+extensionID ||
+		strings.HasPrefix(origin, "chrome-extension://") ||
+		strings.HasPrefix(origin, "moz-extension://") ||
 		origin == "http://127.0.0.1:16800" ||
 		origin == "http://localhost:16800"
 }

@@ -76,7 +76,7 @@ func originGuard(next http.Handler) http.Handler {
 			sendError(w, http.StatusForbidden, "This API only accepts requests from BoltDM itself.")
 			return
 		}
-		if origin == "chrome-extension://"+extensionID {
+		if strings.HasPrefix(origin, "chrome-extension://") || strings.HasPrefix(origin, "moz-extension://") {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-BoltDM-Token")

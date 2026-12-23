@@ -199,3 +199,4 @@ Jahirul gave the build go at 23:44 ("ok start now") before v2.1.16 retest feedba
 
 ## v2.1.20 shipped 23 Dec 2026 (security hardening)
 - Session API token, exact extension origin, SSRF guard, redirect header strip, server timeouts. Setup sha256 ec8ee472...f0f9 Drive 1-Mqi-nNskne06KkUJnoLIS85yNp6SZZS; zip 50020a15...7489 Drive 1Y4CcGeN3vBTK2CPviWi-uCL8_ADut2CF. Extension 0.4.7.
+- GitHub access: gh CLI logged in as jahirulstudio on this VM (device-code approval by user, 23 Dec 2026). Repo: jahirulstudio/BoltDM (private). If login is ever lost, run: gh auth login --hostname github.com --git-protocol https --web, give user the one-time code + https://github.com/login/device, wait for his approval, then gh auth setup-git.

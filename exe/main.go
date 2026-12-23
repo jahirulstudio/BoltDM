@@ -33,7 +33,7 @@ const (
 	port    = 16800
 	rpcPort = 16801
 	uiURL   = "http://127.0.0.1:16800/"
-	version = "2.1.20"
+	version = "2.1.21"
 )
 
 // Developer links, shown in the manager page, extension popup and tray.
