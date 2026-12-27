@@ -109,3 +109,20 @@ func logMOTWHint()           {}
 func trustCertificate(bool)  {}
 
 func ensureExtensionAllowlist() {}
+
+// v2.3 platform hooks (non-Windows test builds): honest stubs.
+func browserPolicyStatuses() []browserPolicyStatus { return []browserPolicyStatus{} }
+func readClipboardText() (string, uint32, bool)    { return "", 0, false }
+func playNotificationSound()                       {}
+func scanWithDefender(path string) (string, string) {
+	return "unsupported", "Windows Defender is only available on Windows"
+}
+func shutdownSystemWhenDone() {
+	// Never shut down a dev/test machine by surprise.
+	if os.Getenv("JDM_ALLOW_SYSTEM_SHUTDOWN") == "1" {
+		_ = exec.Command("shutdown", "-h", "+1").Start()
+		return
+	}
+	log.Printf("shutdown-when-done reached (no-op on this platform)")
+}
+func cancelSystemShutdown() {}

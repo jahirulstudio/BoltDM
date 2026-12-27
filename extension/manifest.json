@@ -1,53 +1,62 @@
 {
-  "action": {
-    "default_icon": {
-      "128": "icons/icon128.png",
-      "16": "icons/icon16.png",
-      "48": "icons/icon48.png"
+    "action": {
+        "default_icon": {
+            "128": "icons/icon128.png",
+            "16": "icons/icon16.png",
+            "32": "icons/icon32.png",
+            "48": "icons/icon48.png"
+        },
+        "default_popup": "popup.html",
+        "default_state": "enabled",
+        "default_title": "BoltDM"
     },
-    "default_popup": "popup.html",
-    "default_title": "BoltDM"
-  },
-  "background": {
-    "service_worker": "background.js"
-  },
-  "content_scripts": [
-    {
-      "all_frames": true,
-      "js": [
-        "video-grabber.js"
-      ],
-      "matches": [
-        "http://*/*",
-        "https://*/*"
-      ],
-      "run_at": "document_idle"
-    }
-  ],
-  "description": "BoltDM companion. IDM-style confirmation and progress popups, hands downloads to the local BoltDM app at 127.0.0.1:16800, and adds a Download button on videos.",
-  "host_permissions": [
-    "http://127.0.0.1/*",
-    "<all_urls>"
-  ],
-  "icons": {
-    "128": "icons/icon128.png",
-    "16": "icons/icon16.png",
-    "48": "icons/icon48.png"
-  },
-  "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' https: http: data:"
-  },
-  "manifest_version": 3,
-  "name": "BoltDM",
-  "permissions": [
-    "downloads",
-    "cookies",
-    "contextMenus",
-    "webRequest",
-    "storage",
-    "notifications",
-    "alarms",
-    "scripting"
-  ],
-  "version": "0.4.8"
+    "background": {
+        "service_worker": "background.js"
+    },
+    "content_scripts": [
+        {
+            "all_frames": true,
+            "exclude_matches": [
+                "http://127.0.0.1/*",
+                "http://localhost/*"
+            ],
+            "js": [
+                "video-grabber.js"
+            ],
+            "matches": [
+                "http://*/*",
+                "https://*/*"
+            ],
+            "run_at": "document_idle"
+        }
+    ],
+    "content_security_policy": {
+        "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' https: http: data:"
+    },
+    "description": "BoltDM companion. IDM-style confirmation and progress popups, hands downloads to the local BoltDM app at 127.0.0.1:16800, and adds a Download button beside videos. If the app is offline, browser downloads stay in the browser.",
+    "host_permissions": [
+        "http://127.0.0.1/*",
+        "<all_urls>"
+    ],
+    "icons": {
+        "128": "icons/icon128.png",
+        "16": "icons/icon16.png",
+        "32": "icons/icon32.png",
+        "48": "icons/icon48.png"
+    },
+    "incognito": "spanning",
+    "manifest_version": 3,
+    "minimum_chrome_version": "109",
+    "name": "BoltDM",
+    "permissions": [
+        "downloads",
+        "cookies",
+        "contextMenus",
+        "webRequest",
+        "storage",
+        "notifications",
+        "alarms",
+        "scripting"
+    ],
+    "version": "0.5.0"
 }

@@ -1,16 +1,20 @@
-// BoltDM — background service worker (Manifest V3)
+// BoltDM — background service worker (Manifest V3), extension v0.5.0
 // Companion app API: http://127.0.0.1:16800
-//   GET  /api/status -> { ok, aria2, active, waiting, stopped, totalSpeed }
-//   POST /api/add    { url, cookies?, referer?, filename? } -> { gid }
+//   GET  /api/status   -> { ok, aria2, active, waiting, stopped, totalSpeed }
+//   GET  /api/settings -> { downloadDir, connections, maxConcurrent, ... }
+//   POST /api/add      { url, cookies?, referer?, filename? } -> { gid }
+// Every API call carries X-BoltDM-Extension-Id (chrome.runtime.id) so the
+// app can allowlist this exact extension origin instead of any extension.
 
 const API_BASE = "http://127.0.0.1:16800";
 const STATUS_URL = `${API_BASE}/api/status`;
 const ADD_URL = `${API_BASE}/api/add`;
 
-const HEALTH_CACHE_MS = 3000; // cache health ~3s to avoid delaying downloads
+const HEALTH_CACHE_MS = 6000; // online verdicts stay fresh ~6s (badge poll is 5s)
+const HEALTH_OFFLINE_CACHE_MS = 1200; // offline verdicts expire sooner: app may just have opened
 const OFFLINE_NOTIFY_THROTTLE_MS = 5 * 60 * 1000; // at most once per 5 minutes
 const CONTEXT_TTL_MS = 5 * 60 * 1000; // request-context entries live 5 minutes
-const HEALTH_TIMEOUT_MS = 1500;
+const HEALTH_TIMEOUT_MS = 700; // fast pre-cancel check (#28): never stall a browser download
 const ADD_TIMEOUT_MS = 5000;
 
 // ---------------------------------------------------------------------------
@@ -134,9 +138,18 @@ function getRequestContext(url) {
 let healthCache = { ts: 0, online: false, status: null };
 
 let apiToken = "";
+function extHeaders(extra = {}) {
+  // #19 exact-origin compatibility: identify this extension install.
+  const headers = { ...extra };
+  try {
+    headers["X-BoltDM-Extension-Id"] = chrome.runtime.id;
+    headers["X-BoltDM-Extension-Version"] = chrome.runtime.getManifest().version;
+  } catch (_) {}
+  return headers;
+}
 async function refreshApiToken() {
   try {
-    const res = await fetch(`${API_BASE}/api/session`);
+    const res = await fetch(`${API_BASE}/api/session`, { headers: extHeaders() });
     const data = await res.json().catch(() => ({}));
     if (data && data.token) apiToken = data.token;
   } catch (_) {}
@@ -148,7 +161,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 3000) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const headers = { ...(options.headers || {}) };
+      const headers = extHeaders(options.headers || {});
       if (apiToken) headers["X-BoltDM-Token"] = apiToken;
       return await fetch(url, { ...options, headers, signal: controller.signal });
     } finally {
@@ -163,13 +176,17 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 3000) {
   return res;
 }
 
-async function checkHealth(force = false) {
-  const now = Date.now();
-  if (!force && now - healthCache.ts < HEALTH_CACHE_MS) {
+function healthCacheFresh() {
+  const ttl = healthCache.online ? HEALTH_CACHE_MS : HEALTH_OFFLINE_CACHE_MS;
+  return healthCache.ts > 0 && Date.now() - healthCache.ts < ttl;
+}
+
+async function checkHealth(force = false, timeoutMs = HEALTH_TIMEOUT_MS) {
+  if (!force && healthCacheFresh()) {
     return healthCache;
   }
   try {
-    const res = await fetchWithTimeout(STATUS_URL, { method: "GET" }, HEALTH_TIMEOUT_MS);
+    const res = await fetchWithTimeout(STATUS_URL, { method: "GET" }, timeoutMs);
     if (!res.ok) throw new Error(`status ${res.status}`);
     const status = await res.json();
     healthCache = { ts: Date.now(), online: true, status };
@@ -186,7 +203,7 @@ function hasVideoEngine(status) {
 }
 
 async function updateBadge() {
-  const { online, status } = await checkHealth(true);
+  const { online, status } = await checkHealth(true, 1500);
   if (!online) {
     // Queued downloads waiting for BoltDM outrank the plain OFF.
     const data = await chrome.storage.local.get(QUEUE_KEY).catch(() => ({}));
@@ -226,7 +243,31 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 // Notifications (offline notice throttled to once per 5 minutes)
 // ---------------------------------------------------------------------------
 
+// Extension-local preferences (#14 settings integration, #18 clipboard).
+// App-side settings (folder/connections/...) live in the app and are read
+// via GET /api/settings; these prefs are the extension's own behaviour and
+// keep working while the app is offline.
+const PREF_DEFAULTS = {
+  defaultQuality: "1080", // best | 2160 | 1440 | 1080 | 720 | 480 | audio
+  duplicateBehavior: "ask", // ask | anyway | skip
+  notificationsEnabled: true,
+  clipboardPrompt: false, // #18: off by default, opt-in in the toolbar popup
+};
+async function getPrefs() {
+  const stored = await chrome.storage.local.get(Object.keys(PREF_DEFAULTS)).catch(() => ({}));
+  const prefs = { ...PREF_DEFAULTS };
+  for (const k of Object.keys(PREF_DEFAULTS)) {
+    if (stored && stored[k] !== undefined) prefs[k] = stored[k];
+  }
+  return prefs;
+}
+async function notificationsOn() {
+  const { notificationsEnabled } = await chrome.storage.local.get("notificationsEnabled").catch(() => ({}));
+  return notificationsEnabled !== false;
+}
+
 async function notify(id, title, message) {
+  if (!(await notificationsOn())) return;
   try {
     await chrome.notifications.create(id, {
       type: "basic",
@@ -380,6 +421,7 @@ chrome.windows.onRemoved.addListener(async (windowId) => {
   await pendingReady;
   const pending = pendingDownloads.get(token);
   if (!pending || pending.gid || pending.kind !== "file") return;
+  if (!(await notificationsOn())) return;
   try {
     await chrome.notifications.create(`jdm-notstarted-${token}`, {
       type: "basic",
@@ -396,15 +438,16 @@ async function openDownloadPopup(token) {
   // Size the popup to the browser window it came from: wide screens
   // get the full landscape layout, narrow ones a compact popup whose
   // content reflows (responsive quality grid and stats).
-  let width = 720;
-  let height = 470;
+  // Compact popup (#2): IDM-sized, content refits the height afterwards.
+  let width = 600;
+  let height = 420;
   try {
     const opener = await chrome.windows.getCurrent();
     if (opener && opener.width) {
-      width = Math.round(Math.min(760, Math.max(420, opener.width * 0.55)));
+      width = Math.round(Math.min(640, Math.max(400, opener.width * 0.45)));
     }
     if (opener && opener.height) {
-      height = Math.round(Math.min(560, Math.max(380, opener.height * 0.6)));
+      height = Math.round(Math.min(500, Math.max(340, opener.height * 0.52)));
     }
   } catch (_) {}
   const win = await chrome.windows.create({
@@ -495,7 +538,7 @@ function startWatchTimer() {
             if (keys.length > 50) delete donePaths[keys[0]];
             await chrome.storage.local.set({ donePaths }).catch(() => {});
           }
-          await chrome.notifications.create(`jdm-done-${gid}`, {
+          if (await notificationsOn()) await chrome.notifications.create(`jdm-done-${gid}`, {
             type: "basic",
             iconUrl: "icons/icon128.png",
             title: "Download complete",
@@ -516,6 +559,16 @@ function startWatchTimer() {
 restoreWatched().catch(() => {});
 
 chrome.notifications.onButtonClicked.addListener(async (notificationId, buttonIndex) => {
+  if (notificationId.startsWith("jdm-queue-offer-")) {
+    const data = await chrome.storage.local.get(QUEUE_OFFERS_KEY).catch(() => ({}));
+    const offers = (data && data[QUEUE_OFFERS_KEY]) || {};
+    const item = offers[notificationId];
+    delete offers[notificationId];
+    await chrome.storage.local.set({ [QUEUE_OFFERS_KEY]: offers }).catch(() => {});
+    if (item) await queueOfflineDownload(item); // explicit user choice (#28)
+    await chrome.notifications.clear(notificationId).catch(() => {});
+    return;
+  }
   if (notificationId.startsWith("jdm-notstarted-")) {
     const token = notificationId.slice("jdm-notstarted-".length);
     await pendingReady;
@@ -588,9 +641,10 @@ function isHandoffable(url) {
 }
 
 // ---------------------------------------------------------------------------
-// Offline queue: downloads caught while BoltDM is closed are queued
-// (not lost to Chrome's plain downloader) and start automatically
-// when BoltDM opens again.
+// Offline queue (#28): ONLY downloads the user explicitly queued via
+// the "Queue for BoltDM" notification button land here. Intercepted
+// browser downloads are never queued or cancelled while the app is
+// offline — Chrome keeps them. Queued items start when BoltDM opens.
 // ---------------------------------------------------------------------------
 
 const QUEUE_KEY = "offlineQueue";
@@ -619,6 +673,34 @@ async function queueOfflineDownload(item) {
       "Download queued",
       "BoltDM is not running. Queued downloads will start automatically when BoltDM opens."
     );
+  }
+}
+
+// #28: queueing is opt-in only. When the app is offline we offer a
+// "Queue for BoltDM" notification button; nothing is queued (and no
+// browser download is cancelled) unless the user clicks it.
+const QUEUE_OFFERS_KEY = "queueOffers";
+async function offerQueue(item) {
+  if (!(await notificationsOn())) return false;
+  const id = `jdm-queue-offer-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+  const data = await chrome.storage.local.get(QUEUE_OFFERS_KEY).catch(() => ({}));
+  const offers = (data && data[QUEUE_OFFERS_KEY]) || {};
+  offers[id] = item;
+  const keys = Object.keys(offers);
+  while (keys.length > 20) delete offers[keys.shift()];
+  await chrome.storage.local.set({ [QUEUE_OFFERS_KEY]: offers }).catch(() => {});
+  try {
+    await chrome.notifications.create(id, {
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: "BoltDM is offline",
+      message: item.filename || item.url,
+      buttons: [{ title: "Queue for BoltDM" }],
+      priority: 1,
+    });
+    return true;
+  } catch (_) {
+    return false;
   }
 }
 
@@ -676,13 +758,26 @@ chrome.downloads.onCreated.addListener(async (download) => {
     if (!isHandoffable(url)) return; // blob:/data:/etc: let Chrome handle it
     if (!interceptCache) return; // interception off: untouched
 
-    // Cancel FIRST, before any await (items 27+31): waiting on
-    // storage/health let small files complete in Chrome and showed
-    // Chrome's download bubble before BoltDM took over.
     const id = download.id;
     const ctx = getRequestContext(url) || getRequestContext(download.url);
     const referer = (ctx && ctx.referer) || download.referrer || "";
     const filename = basename(download.filename);
+
+    // #28 closed-app fallback (important): check health BEFORE cancelling.
+    // A fresh cache verdict is instant; a stale one costs one fast
+    // (700ms-capped) probe. If BoltDM is offline the browser download is
+    // left completely untouched — Chrome keeps it, nothing is queued.
+    const { online } = healthCacheFresh()
+      ? healthCache
+      : await checkHealth(false, HEALTH_TIMEOUT_MS);
+    if (!online) {
+      notifyOfflineThrottled().catch(() => {});
+      return;
+    }
+
+    // App is online: cancel Chrome's copy and take over. (A tiny file may
+    // have finished during the probe; then remove Chrome's copy and let
+    // BoltDM download it properly, as before.)
     let alreadyComplete = download.state === "complete";
     try {
       await chrome.downloads.cancel(id);
@@ -690,16 +785,10 @@ chrome.downloads.onCreated.addListener(async (download) => {
       alreadyComplete = true; // finished before cancel landed
     }
     if (alreadyComplete) {
-      // Remove Chrome's copy; BoltDM still downloads it properly.
       try { await chrome.downloads.removeFile(id); } catch (_) {}
     }
     try { await chrome.downloads.erase({ id }); } catch (_) {}
 
-    const { online } = await checkHealth();
-    if (!online) {
-      await queueOfflineDownload({ kind: "file", url, referer, filename });
-      return;
-    }
     const payload = {
       url, referer, filename,
       knownSize: download.fileSize > 0 ? download.fileSize : 0,
@@ -711,6 +800,7 @@ chrome.downloads.onCreated.addListener(async (download) => {
       try {
         await startCapturedDownload(payload); // one retry (popup-open race)
       } catch (err) {
+        // Handoff failed after cancel: give the download back to Chrome.
         await fallbackDownload(url);
         await notify(
           `jahirul-dm-fallback-${id}`,
@@ -731,7 +821,7 @@ chrome.downloads.onCreated.addListener(async (download) => {
 
 const MENU_ID = "jahirul-dm-download";
 
-chrome.runtime.onInstalled.addListener(async () => {
+async function ensureMenus() {
   await chrome.contextMenus.removeAll().catch(() => {});
   chrome.contextMenus.create({
     id: MENU_ID,
@@ -743,12 +833,22 @@ chrome.runtime.onInstalled.addListener(async () => {
     title: "Download all images with BoltDM",
     contexts: ["page", "image"],
   });
-  // Seed the default so the popup toggle has a concrete value.
-  const { interceptEnabled } = await chrome.storage.local.get("interceptEnabled");
-  if (interceptEnabled === undefined) {
-    await chrome.storage.local.set({ interceptEnabled: true });
+  // Seed defaults so popup toggles have concrete values.
+  const stored = await chrome.storage.local.get(["interceptEnabled", ...Object.keys(PREF_DEFAULTS)]);
+  const seed = {};
+  if (stored.interceptEnabled === undefined) seed.interceptEnabled = true;
+  for (const [k, v] of Object.entries(PREF_DEFAULTS)) {
+    if (stored[k] === undefined) seed[k] = v;
   }
+  if (Object.keys(seed).length) await chrome.storage.local.set(seed);
+  // #10 (Brave greyed/off icon): explicitly enable the action.
+  try { await chrome.action.enable(); } catch (_) {}
   updateBadge().catch(() => {});
+}
+chrome.runtime.onInstalled.addListener(() => { ensureMenus().catch(() => {}); });
+chrome.runtime.onStartup.addListener(() => {
+  // Menus/action state can be lost on browser restart (Brave especially).
+  ensureMenus().catch(() => {});
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
@@ -799,7 +899,8 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
   const { online } = await checkHealth();
   if (!online) {
-    await queueOfflineDownload({ kind: "file", url, referer, filename: "" });
+    // Explicit click, but queueing is still the user's choice (#28).
+    await offerQueue({ kind: "file", url, referer, filename: "" });
     return;
   }
 
@@ -852,37 +953,106 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (msg.type === "jdm-download-images") {
         const pending = pendingDownloads.get(msg.token);
         const referer = (pending && pending.referer) || "";
-        const { online } = await checkHealth(true);
+        const { online } = await checkHealth(true, 1500);
         if (!online) {
           sendResponse({ ok: false, offline: true, error: "BoltDM is offline." });
           return;
         }
-        let added = 0, duplicates = 0;
-        for (const u of msg.urls || []) {
-          const result = await handoffToApp({ url: u, referer, filename: "" });
-          if (result && result.ok) {
-            added++;
-            if (result.gid) watchForCompletion(result.gid, u);
-          } else if (result && result.duplicate) {
-            duplicates++;
+        // #7: one bad image URL (spaces, stray encoding, dead host) must
+        // not abort the batch. Normalize, retry once with re-encoded URI,
+        // count failures and keep going.
+        let added = 0, duplicates = 0, failed = 0;
+        for (const raw of msg.urls || []) {
+          const candidates = [];
+          try {
+            const u = new URL(String(raw).trim());
+            if (/^https?:$/.test(u.protocol)) candidates.push(u.href);
+          } catch (_) {}
+          if (!candidates.length) { failed++; continue; }
+          try {
+            const reEncoded = encodeURI(decodeURI(candidates[0]));
+            if (reEncoded !== candidates[0]) candidates.push(reEncoded);
+          } catch (_) {}
+          let settled = false;
+          for (const u of candidates) {
+            try {
+              const result = await handoffToApp({ url: u, referer, filename: "" });
+              if (result && result.ok) {
+                added++;
+                if (result.gid) watchForCompletion(result.gid, u);
+                settled = true;
+                break;
+              }
+              if (result && result.duplicate) { duplicates++; settled = true; break; }
+            } catch (_) { /* try next candidate */ }
           }
+          if (!settled) failed++;
         }
         pendingDownloads.delete(msg.token);
         savePending();
-        sendResponse({ ok: true, added, duplicates });
+        sendResponse({ ok: true, added, duplicates, failed });
         return;
       }
 
-      const { online, status } = await checkHealth(true);
+      // Local-only messages must work while the app is offline (popup
+      // boot, prefs, cancel) — handle them before the health gate.
+      if (msg.type === "jdm-get-pending") {
+        const pending = pendingDownloads.get(msg.token);
+        if (!pending) {
+          sendResponse({ ok: false, error: "This download request expired. Click the link again." });
+          return;
+        }
+        sendResponse({ ok: true, pending });
+        return;
+      }
+      if (msg.type === "jdm-cancel-pending") {
+        pendingDownloads.delete(msg.token);
+        savePending();
+        sendResponse({ ok: true });
+        return;
+      }
+      if (msg.type === "jdm-get-settings") {
+        // #14: extension prefs always; app settings when reachable,
+        // graceful null while offline (popup shows prefs only).
+        let appSettings = null;
+        try {
+          const res = await fetchWithTimeout(`${API_BASE}/api/settings`, { method: "GET" }, 1200);
+          if (res.ok) appSettings = await res.json().catch(() => null);
+        } catch (_) {}
+        sendResponse({
+          ok: true,
+          skipConfirm: await skipConfirmEnabled(),
+          prefs: await getPrefs(),
+          appSettings,
+        });
+        return;
+      }
+      if (msg.type === "jdm-set-settings") {
+        const patch = {};
+        if (msg.skipConfirm !== undefined) patch.skipConfirm = !!msg.skipConfirm;
+        if (["best", "2160", "1440", "1080", "720", "480", "audio"].includes(msg.defaultQuality)) {
+          patch.defaultQuality = msg.defaultQuality;
+        }
+        if (["ask", "anyway", "skip"].includes(msg.duplicateBehavior)) {
+          patch.duplicateBehavior = msg.duplicateBehavior;
+        }
+        if (msg.notificationsEnabled !== undefined) patch.notificationsEnabled = !!msg.notificationsEnabled;
+        if (msg.clipboardPrompt !== undefined) patch.clipboardPrompt = !!msg.clipboardPrompt;
+        if (Object.keys(patch).length) await chrome.storage.local.set(patch);
+        sendResponse({ ok: true, prefs: await getPrefs() });
+        return;
+      }
+
+      const { online, status } = await checkHealth(true, 1500);
       if (!online) {
         await chrome.action.setBadgeText({ text: "OFF" });
         await chrome.action.setBadgeBackgroundColor({ color: "#b3261e" });
         if (msg.type === "jdm-add" || msg.type === "jdm-open-file-popup") {
-          await queueOfflineDownload({ kind: "file", url: msg.url, referer: msg.referer || "", filename: msg.filename || "" });
-          sendResponse({ ok: false, offline: true, queued: true });
+          const offered = await offerQueue({ kind: "file", url: msg.url, referer: msg.referer || "", filename: msg.filename || "" });
+          sendResponse({ ok: false, offline: true, queued: false, queueOffered: offered });
         } else if (msg.type === "jdm-open-video-popup") {
-          await queueOfflineDownload({ kind: "video", url: msg.url, referer: msg.referer || "", filename: "" });
-          sendResponse({ ok: false, offline: true, queued: true });
+          const offered = await offerQueue({ kind: "video", url: msg.url, referer: msg.referer || "", filename: "" });
+          sendResponse({ ok: false, offline: true, queued: false, queueOffered: offered });
         } else {
           sendResponse({ ok: false, offline: true, error: "BoltDM is offline." });
         }
@@ -977,16 +1147,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return;
       }
 
-      if (msg.type === "jdm-get-pending") {
-        const pending = pendingDownloads.get(msg.token);
-        if (!pending) {
-          sendResponse({ ok: false, error: "This download request expired. Click the link again." });
-          return;
-        }
-        sendResponse({ ok: true, pending });
-        return;
-      }
-
       if (msg.type === "jdm-probe") {
         const pending = pendingDownloads.get(msg.token);
         if (!pending) {
@@ -1027,13 +1187,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return;
       }
 
-      if (msg.type === "jdm-cancel-pending") {
-        pendingDownloads.delete(msg.token);
-        savePending();
-        sendResponse({ ok: true });
-        return;
-      }
-
       if (msg.type === "jdm-download-status") {
         const res = await fetchWithTimeout(`${API_BASE}/api/downloads`, { method: "GET" }, 3000);
         const data = await res.json().catch(() => ({}));
@@ -1052,21 +1205,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
 
       if (msg.type === "jdm-open-file" || msg.type === "jdm-open-folder") {
-        const path = msg.type === "jdm-open-file" ? "/api/open-file" : "/api/open-folder";
-        const data = await postJsonToApp(path, { gid: msg.gid });
-        sendResponse({ ok: true, path: data.path });
-        return;
-      }
-
-      if (msg.type === "jdm-get-settings") {
-        sendResponse({ ok: true, skipConfirm: await skipConfirmEnabled() });
-        return;
-      }
-
-      if (msg.type === "jdm-set-settings") {
-        await chrome.storage.local.set({ skipConfirm: !!msg.skipConfirm });
-        sendResponse({ ok: true });
-        return;
+        // #6: gid may stop resolving (history cleared, app restarted);
+        // fall back to the file path the popup/notification remembered.
+        const reveal = msg.type === "jdm-open-folder";
+        const path = reveal ? "/api/open-folder" : "/api/open-file";
+        try {
+          const data = await postJsonToApp(path, { gid: msg.gid });
+          sendResponse({ ok: true, path: data.path || msg.filePath || "" });
+          return;
+        } catch (err) {
+          const filePath = typeof msg.filePath === "string" ? msg.filePath : "";
+          if (!filePath) throw err;
+          const data = await postJsonToApp("/api/open-path", { path: filePath, reveal });
+          sendResponse({ ok: true, path: data.path || filePath });
+          return;
+        }
       }
 
       sendResponse({ ok: false, error: "Unknown BoltDM message." });

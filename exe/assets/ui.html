@@ -450,6 +450,185 @@ body{background:var(--page-grad);padding:22px 16px 40px;min-height:100vh}
 .credit-links a{color:var(--accent-ink);text-decoration:none;font-weight:600}
 .credit-links a:hover{text-decoration:underline}
 button:disabled{opacity:.5;cursor:default}
+
+/* ================= v2.3.0: dedicated app window =================
+   Edge-to-edge (#1, #13): the manager IS the window. No page padding,
+   no rounded card floating on a backdrop, no card-in-card rows/tiles.
+   Dark glass stays on the header, nav and pill controls; content sits
+   flat on the window with hairline dividers. */
+html,body{height:100%}
+body{padding:0;background:var(--win-grad)}
+.wrap{max-width:none;margin:0;padding:0}
+.window{
+  border:0;border-radius:0;box-shadow:none;min-height:100dvh;
+  display:flex;flex-direction:column;background:var(--win-grad);
+}
+.window::before{display:none}
+.m-head{padding:12px 18px;gap:12px;flex-wrap:wrap}
+.logo{width:36px;height:36px;border-radius:11px}
+.brand strong{font-size:16px}
+
+/* live stats (#29) */
+.head-stats{margin-left:auto;display:flex;align-items:center;gap:22px}
+.hstat{text-align:right;line-height:1.15}
+.hstat strong{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;display:block}
+.hstat span{font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);font-weight:650}
+
+/* app nav (#13) */
+.app-nav{
+  display:flex;gap:4px;padding:8px 14px 0;position:relative;z-index:2;
+  border-bottom:1px solid var(--stroke-soft);overflow-x:auto;scrollbar-width:none;
+}
+.app-nav::-webkit-scrollbar{display:none}
+.app-nav button{
+  padding:8px 16px 10px;border-radius:12px 12px 0 0;font-size:13.5px;font-weight:650;
+  color:var(--muted);white-space:nowrap;min-height:38px;position:relative;
+}
+.app-nav button:hover{color:var(--ink);background:var(--row)}
+.app-nav button.on{color:var(--ink)}
+.app-nav button.on::after{
+  content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:2px;
+  border-radius:2px;background:var(--accent);
+}
+.page{display:none;flex-direction:column;flex:1;min-height:0}
+.page.on{display:flex}
+
+/* downloads page: flat list, no cards */
+.m-tools{padding:14px 18px 2px}
+.batch-panel{border:0;border-radius:0;padding:10px 0 2px;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.batch-panel textarea{min-height:84px}
+.batch-count{font-size:12.5px;color:var(--muted)}
+.cat-row{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.cat-row .cat-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:650;margin-right:2px}
+.rows{padding:8px 6px 4px;gap:0;flex:1}
+.row{
+  border:0;border-bottom:1px solid var(--stroke-soft);border-radius:0;
+  background:transparent;box-shadow:none;padding:11px 12px;
+}
+.row:hover{background:var(--row)}
+.row.is-done{background:transparent}
+.row.is-done:hover{background:var(--row)}
+.cat-tag{
+  font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--accent-ink);background:rgba(var(--accent-rgb),.13);
+  border:1px solid rgba(var(--accent-rgb),.26);border-radius:999px;
+  padding:2px 8px;flex:none;align-self:center;
+}
+.checksum-line{font-size:11.5px;color:var(--faint);word-break:break-all}
+.checksum-line code{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted)}
+.checksum-line .ok{color:var(--green-ink);font-weight:700}
+.checksum-line .bad{color:var(--red-ink);font-weight:700}
+.clip-row{display:inline-flex;align-items:center;gap:9px;margin-left:auto}
+.clip-row span{font-size:12.5px;font-weight:600;color:var(--muted)}
+.float-bar{margin:10px auto 14px}
+
+/* settings / scheduler / about: flat divided list, no tiles */
+.panel{padding:8px 18px 22px;max-width:860px;width:100%;margin:0 auto}
+.panel h2{font-size:16px;font-weight:700;margin:18px 0 4px;letter-spacing:-.01em}
+.panel .sub{font-size:12.5px;color:var(--muted);margin:0 0 8px;line-height:1.55}
+.set-list{border-top:1px solid var(--stroke-soft)}
+.set-row{
+  display:flex;align-items:center;gap:16px;padding:15px 2px;
+  border-bottom:1px solid var(--stroke-soft);flex-wrap:wrap;
+}
+.set-main{flex:1;min-width:200px}
+.set-main strong{font-size:14px;font-weight:650;display:block}
+.set-main small{font-size:12px;color:var(--muted);line-height:1.5;display:block;margin-top:2px}
+.set-ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.set-ctl .state{font-size:12.5px;font-weight:600;color:var(--muted);min-width:24px;text-align:right}
+.text-in,.num-in,.sel-in,.time-in{
+  background:var(--glass);border:1px solid var(--stroke-soft);border-radius:12px;
+  padding:9px 13px;font-size:13px;color:var(--ink);outline:0;min-height:40px;
+  box-shadow:inset 0 1px 0 var(--rim-soft);
+}
+.text-in:focus,.num-in:focus,.sel-in:focus,.time-in:focus{border-color:var(--accent)}
+.text-in{width:min(380px,100%)}
+.num-in{width:84px}
+.sel-in{appearance:none;padding-right:30px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 17px) 55%,calc(100% - 12px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.sel-in option{background:#0a1830;color:#fff}
+.browser-grid{display:flex;gap:8px 18px;flex-wrap:wrap}
+.browser-item{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.browser-item .switch{width:44px;height:26px;min-height:26px}
+.browser-item .switch::after{width:22px;height:22px}
+.browser-item .switch[aria-checked="true"]::after{transform:translateX(18px)}
+.panel-actions{display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+.panel-actions .hint{font-size:12px;color:var(--faint);flex:1;min-width:200px;line-height:1.5}
+.btn-soft{
+  padding:0 18px;border-radius:999px;font-weight:650;font-size:13.5px;min-height:40px;
+  background:var(--glass);border:1px solid var(--stroke);
+  box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--refract);
+}
+.btn-soft:hover{background:var(--glass-strong)}
+
+/* scheduler */
+.sched-entry{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:13px 2px;border-bottom:1px solid var(--stroke-soft);
+}
+.sched-entry .when{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+.sched-entry .what{font-size:12.5px;color:var(--muted)}
+.sched-form{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.day-row{display:flex;gap:6px;flex-wrap:wrap}
+.day-chip{padding:6px 11px;border-radius:999px;font-size:12px;font-weight:650;color:var(--muted);
+  background:var(--chip);border:1px solid var(--stroke-soft);min-height:32px}
+.day-chip.on{color:#fff;background:linear-gradient(180deg,rgba(var(--accent-rgb),.92),rgba(var(--accent-rgb),.82));border-color:rgba(255,255,255,.4)}
+
+/* about */
+.about-hero{display:flex;align-items:center;gap:16px;padding:20px 0 6px}
+.about-hero .logo{width:54px;height:54px;border-radius:16px}
+.about-hero .logo b{font-size:27px}
+.about-hero h2{margin:0;font-size:20px}
+.about-hero p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.about-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.about-links a{
+  padding:9px 16px;border-radius:999px;font-size:13px;font-weight:650;text-decoration:none;
+  color:var(--ink);background:var(--glass);border:1px solid var(--stroke);
+  box-shadow:inset 0 1px 0 var(--rim);
+}
+.about-links a:hover{background:var(--glass-strong)}
+.credit{padding:0 18px 16px;margin:0}
+
+/* compact laptop / small window (#2) */
+@media (max-width:1100px){
+  .head-stats{gap:16px}
+  .hstat strong{font-size:14px}
+}
+@media (max-width:900px){
+  .m-head{padding:10px 14px}
+  .m-tools{padding:12px 14px 2px}
+  .panel{padding:6px 14px 20px}
+  .hstat.today{display:none}
+  .set-row{gap:10px;padding:13px 2px}
+  .text-in{width:min(320px,100%)}
+}
+@media (max-width:720px){
+  .brand span{display:none}
+  .head-stats{gap:12px}
+  .hstat span{display:none}
+  .app-nav{padding:6px 8px 0}
+  .app-nav button{padding:7px 12px 9px;font-size:13px}
+  .row{grid-template-columns:36px minmax(0,1fr) auto;gap:10px;padding:10px 8px}
+  .ficon{width:36px;height:36px;border-radius:11px}
+  .cat-tag{display:none}
+  .search-mini{flex:1 1 160px}
+  .set-main{min-width:150px}
+  .float-bar{max-width:calc(100% - 16px)}
+  .float-bar button{padding:8px 11px;font-size:12.5px}
+}
+@media (max-width:560px){
+  .wrap{padding:0}
+  .m-head{padding:10px 12px}
+  .m-tools{padding:10px 12px 2px}
+  .rows{padding:6px 2px 4px}
+  .row{grid-template-columns:34px minmax(0,1fr);padding:10px 8px}
+  .panel{padding:4px 12px 18px}
+  .set-ctl{width:100%}
+  .text-in{width:100%}
+  .clip-row{margin-left:0}
+  .hstat.active{display:none}
+}
 </style>
 </head>
 <body>
@@ -459,12 +638,25 @@ button:disabled{opacity:.5;cursor:default}
       <div class="logo" aria-hidden="true"><b>B</b>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
       </div>
-      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.1.21</span></span></div>
-      <div class="head-speed"><strong id="totalSpeed">0 B/s</strong><span>Total speed</span></div>
+      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.3.0</span></span></div>
+      <div class="head-stats" aria-label="Live download statistics">
+        <div class="hstat active"><strong id="statActive">0</strong><span>Active</span></div>
+        <div class="hstat"><strong id="totalSpeed">0 B/s</strong><span>Total speed</span></div>
+        <div class="hstat today"><strong id="statToday">0 B</strong><span>Downloaded today</span></div>
+      </div>
       <button class="icon-btn danger-icon" id="shutdownBtn" type="button" title="Shut down BoltDM" aria-label="Shut down BoltDM">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/></svg>
       </button>
     </div>
+
+    <nav class="app-nav" role="tablist" aria-label="BoltDM sections">
+      <button type="button" role="tab" class="on" data-page="downloads" aria-selected="true">Downloads</button>
+      <button type="button" role="tab" data-page="scheduler" aria-selected="false">Scheduler</button>
+      <button type="button" role="tab" data-page="settings" aria-selected="false">Settings</button>
+      <button type="button" role="tab" data-page="about" aria-selected="false">About</button>
+    </nav>
+
+    <section class="page on" id="page-downloads">
 
     <div class="m-tools">
       <form class="add-row" id="addForm">
@@ -479,11 +671,15 @@ button:disabled{opacity:.5;cursor:default}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           Batch add
         </button>
+        <span class="clip-row">
+          <span id="clipState">Clipboard watch off</span>
+          <button class="switch" id="clipSwitch" type="button" role="switch" aria-checked="false" aria-label="Watch clipboard for download links"></button>
+        </span>
       </div>
-      <div class="batch-panel glass" id="batchPanel">
-        <textarea id="batchInput" aria-label="Multiple download links, one per line" placeholder="One link per line…" autocomplete="off" spellcheck="false"></textarea>
+      <div class="batch-panel" id="batchPanel">
+        <textarea id="batchInput" aria-label="Multiple download links, one per line" placeholder="Paste links here, one per line…" autocomplete="off" spellcheck="false"></textarea>
         <div class="batch-actions">
-          <span>One link per line</span>
+          <span class="batch-count" id="batchCount">One link per line</span>
           <button class="btn-primary" id="batchAddBtn" type="button">Add all</button>
         </div>
       </div>
@@ -495,8 +691,21 @@ button:disabled{opacity:.5;cursor:default}
         <button class="chip" type="button" data-filter="error">Error</button>
         <label class="field search-mini">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="searchInput" type="text" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search downloads">
+          <input id="searchInput" type="text" placeholder="Search history…" autocomplete="off" spellcheck="false" aria-label="Search download history">
         </label>
+      </div>
+      <div class="cat-row" role="group" aria-label="Filter by category">
+        <span class="cat-label">Category</span>
+        <button class="chip on" type="button" data-category="">All</button>
+        <button class="chip" type="button" data-category="Video">Video</button>
+        <button class="chip" type="button" data-category="Music">Music</button>
+        <button class="chip" type="button" data-category="Images">Images</button>
+        <button class="chip" type="button" data-category="Documents">Documents</button>
+        <button class="chip" type="button" data-category="Compressed">Compressed</button>
+        <button class="chip" type="button" data-category="Programs">Programs</button>
+        <button class="chip" type="button" data-category="Design">Design</button>
+        <button class="chip" type="button" data-category="Fonts">Fonts</button>
+        <button class="chip" type="button" data-category="Others">Others</button>
       </div>
       <div id="message" class="message"></div>
     </div>
@@ -521,53 +730,166 @@ button:disabled{opacity:.5;cursor:default}
       </button>
     </div>
 
-    <div class="m-foot">
-      <div class="tiles">
-        <div class="tile glass"><small>Save to</small>
-          <input class="tile-input" id="downloadDir" type="text" autocomplete="off" spellcheck="false" aria-label="Download folder">
-        </div>
-        <div class="tile glass"><small>Connections</small>
-          <div class="seg" id="connSeg" role="group" aria-label="Connections">
-            <span class="seg-thumb" aria-hidden="true"></span>
-            <button type="button" data-conn="8">8</button><button type="button" data-conn="16" class="on">16</button>
+    </section>
+
+    <section class="page" id="page-scheduler">
+      <div class="panel">
+        <h2>Scheduler</h2>
+        <p class="sub">Downloads run only inside the time window you set. Outside it, BoltDM pauses everything; when the window opens, downloads resume. BoltDM must be running (the tray is fine) for the schedule to work.</p>
+        <div class="set-list">
+          <div class="set-row">
+            <div class="set-main"><strong>Use scheduler</strong><small id="schedWindowState">Downloads run at any time.</small></div>
+            <div class="set-ctl"><span class="state" id="schedState">Off</span>
+              <button class="switch" id="schedSwitch" type="button" role="switch" aria-checked="false" aria-label="Use scheduler"></button>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-main"><strong>Download window</strong><small>Start and stop times. A stop time earlier than the start runs overnight.</small></div>
+            <div class="set-ctl">
+              <input class="time-in" id="schedStart" type="time" value="02:00" aria-label="Schedule start time">
+              <span style="color:var(--muted);font-size:13px">to</span>
+              <input class="time-in" id="schedStop" type="time" value="08:00" aria-label="Schedule stop time">
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-main"><strong>Days</strong><small>Days the window applies. All seven means every day.</small></div>
+            <div class="set-ctl">
+              <div class="day-row" id="schedDays" role="group" aria-label="Days of week">
+                <button class="day-chip on" type="button" data-day="1">Mon</button>
+                <button class="day-chip on" type="button" data-day="2">Tue</button>
+                <button class="day-chip on" type="button" data-day="3">Wed</button>
+                <button class="day-chip on" type="button" data-day="4">Thu</button>
+                <button class="day-chip on" type="button" data-day="5">Fri</button>
+                <button class="day-chip on" type="button" data-day="6">Sat</button>
+                <button class="day-chip on" type="button" data-day="0">Sun</button>
+              </div>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-main"><strong>Shut down when done</strong><small>Shut the PC down after all downloads finish.</small></div>
+            <div class="set-ctl"><span class="state" id="shutdownState">Off</span>
+              <button class="switch" id="shutdownSwitch" type="button" role="switch" aria-checked="false" aria-label="Shut down when downloads finish"></button>
+            </div>
           </div>
         </div>
-        <div class="tile glass"><small>Category folders</small>
-          <div class="tile-row">
-            <span id="catState">On</span>
-            <button class="switch" id="catSwitch" type="button" role="switch" aria-checked="true" aria-label="Category folders"></button>
-          </div>
+        <div class="panel-actions">
+          <span class="hint" id="schedHint"></span>
+          <button class="btn-primary" id="schedSaveBtn" type="button">Save schedule</button>
         </div>
       </div>
-      <div class="tiles tiles-2">
-        <div class="tile glass"><small>Downloads at once</small>
-          <input class="tile-input" id="maxConcurrent" type="number" min="1" max="10" step="1" aria-label="Downloads at once">
-        </div>
-        <div class="tile glass"><small>Folder per website</small>
-          <div class="tile-row">
-            <span id="siteState">Off</span>
-            <button class="switch" id="siteSwitch" type="button" role="switch" aria-checked="false" aria-label="Folder per website"></button>
+    </section>
+
+    <section class="page" id="page-settings">
+      <div class="panel">
+        <h2>Settings</h2>
+        <p class="sub">Closing this window does not stop downloads. BoltDM keeps running from the tray.</p>
+        <div class="set-list">
+          <div class="set-row">
+            <div class="set-main"><strong>Download folder</strong><small>Where finished downloads are saved.</small></div>
+            <div class="set-ctl"><input class="text-in" id="downloadDir" type="text" autocomplete="off" spellcheck="false" aria-label="Download folder"></div>
+          </div>
+          <div class="set-row">
+            <div class="set-main"><strong>Simultaneous downloads</strong><small>How many downloads run at the same time. The rest wait in queue.</small></div>
+            <div class="set-ctl"><input class="num-in" id="maxConcurrent" type="number" min="1" max="10" step="1" aria-label="Simultaneous downloads"></div>
+          </div>
+          <div class="set-row">
+            <div class="set-main"><strong>Notifications and sound</strong><small>Notify when a download finishes or fails, with or without a sound.</small></div>
+            <div class="set-ctl">
+              <span class="browser-item">Notification
+                <button class="switch" id="notifSwitch" type="button" role="switch" aria-checked="true" aria-label="Notifications"></button>
+              </span>
+              <span class="browser-item">Sound
+                <button class="switch" id="soundSwitch" type="button" role="switch" aria-checked="true" aria-label="Notification sound"></button>
+              </span>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-main"><strong>Start with Windows</strong><small>Run BoltDM automatically when Windows starts, so browser downloads are captured right away.</small></div>
+            <div class="set-ctl"><span class="state" id="autoState">Off</span>
+              <button class="switch" id="autoSwitch" type="button" role="switch" aria-checked="false" aria-label="Start with Windows"></button>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-main"><strong>Browser extension</strong><small>Which browsers BoltDM captures downloads from. Restart the browser after changing this.</small></div>
+            <div class="set-ctl browser-grid" id="browserGrid">
+              <span class="browser-item">Chrome <button class="switch" type="button" role="switch" aria-checked="true" data-browser="chrome" aria-label="Extension in Chrome"></button></span>
+              <span class="browser-item">Brave <button class="switch" type="button" role="switch" aria-checked="true" data-browser="brave" aria-label="Extension in Brave"></button></span>
+              <span class="browser-item">Edge <button class="switch" type="button" role="switch" aria-checked="true" data-browser="edge" aria-label="Extension in Edge"></button></span>
+              <span class="browser-item">Opera <button class="switch" type="button" role="switch" aria-checked="true" data-browser="opera" aria-label="Extension in Opera"></button></span>
+              <span class="browser-item">Vivaldi <button class="switch" type="button" role="switch" aria-checked="true" data-browser="vivaldi" aria-label="Extension in Vivaldi"></button></span>
+              <span class="browser-item">Arc <button class="switch" type="button" role="switch" aria-checked="true" data-browser="arc" aria-label="Extension in Arc"></button></span>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-main"><strong>Default video quality</strong><small>Quality picked first when you download a video. You can still change it per video.</small></div>
+            <div class="set-ctl">
+              <select class="sel-in" id="videoQuality" aria-label="Default video quality">
+                <option value="best">Best available</option>
+                <option value="2160p">2160p (4K)</option>
+                <option value="1440p">1440p (QHD)</option>
+                <option value="1080p">1080p (Full HD)</option>
+                <option value="720p">720p (HD)</option>
+                <option value="480p">480p</option>
+                <option value="360p">360p</option>
+              </select>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-main"><strong>Duplicate downloads</strong><small>What happens when a link is already in your download list.</small></div>
+            <div class="set-ctl">
+              <select class="sel-in" id="duplicateBehavior" aria-label="Duplicate download behavior">
+                <option value="ask">Ask me</option>
+                <option value="skip">Skip it</option>
+                <option value="allow">Always download again</option>
+              </select>
+            </div>
           </div>
         </div>
-        <div class="tile glass"><small>Delete file on remove</small>
-          <div class="tile-row">
-            <span id="delState">Off</span>
-            <button class="switch" id="delSwitch" type="button" role="switch" aria-checked="false" aria-label="Delete file on remove"></button>
-          </div>
+        <div class="panel-actions">
+          <span class="hint" id="settingsHint"></span>
+          <button class="btn-soft" id="updateCheckBtn" type="button">Check for updates</button>
+          <button class="btn-primary" id="saveSettingsBtn" type="button">Save settings</button>
         </div>
       </div>
-      <div class="save-row">
-        <span class="hint">Closing this window does not stop downloads. BoltDM keeps running from the tray.</span>
-        <button class="btn-primary" id="saveSettingsBtn" type="button">Save settings</button>
+    </section>
+
+    <section class="page" id="page-about">
+      <div class="panel">
+        <div class="about-hero">
+          <div class="logo" aria-hidden="true"><b>B</b>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
+          </div>
+          <div>
+            <h2>BoltDM <span id="aboutVersion">v2.3.0</span></h2>
+            <p>Developed by Jahirul Islam (Jahirul Studio)</p>
+          </div>
+        </div>
+        <div class="set-list">
+          <div class="set-row">
+            <div class="set-main"><strong>Special thanks</strong><small>Mainul Hasan, for testing BoltDM and for the ideas that shaped this version.</small></div>
+            <div class="set-ctl"><a class="btn-soft" style="text-decoration:none;display:inline-flex;align-items:center" href="https://t.me/WithMainul" target="_blank" rel="noopener">Mainul Hasan on Telegram</a></div>
+          </div>
+          <div class="set-row">
+            <div class="set-main"><strong>Feedback and bug reports</strong><small>Found a bug or want a feature? Message on Telegram, or open an issue on GitHub.</small></div>
+            <div class="set-ctl">
+              <a class="btn-soft" style="text-decoration:none;display:inline-flex;align-items:center" href="https://t.me/jahirulstudio" target="_blank" rel="noopener">Telegram</a>
+              <a class="btn-soft" style="text-decoration:none;display:inline-flex;align-items:center" href="https://github.com/jahirulstudio/BoltDM/issues" target="_blank" rel="noopener">GitHub issues</a>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-main"><strong>Support BoltDM</strong><small>BoltDM is free. If it saves you time, you can support development with a coffee. Supporters get priority for feature requests and bug fixes.</small></div>
+            <div class="set-ctl"><a class="btn-soft" style="text-decoration:none;display:inline-flex;align-items:center" href="https://www.buymeacoffee.com/jahirulstudio" target="_blank" rel="noopener">Buy Me a Coffee</a></div>
+          </div>
+        </div>
+        <div class="about-links">
+          <a href="https://github.com/jahirulstudio" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://www.facebook.com/jahirulstudio" target="_blank" rel="noopener">Facebook</a>
+          <a href="https://t.me/jahirulstudio" target="_blank" rel="noopener">Telegram</a>
+        </div>
       </div>
-    </div>
-    <p class="credit">Developed by Jahirul Islam (Jahirul Studio)
-      <span class="credit-links">
-        <a href="https://github.com/jahirulstudio" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://www.facebook.com/jahirulstudio" target="_blank" rel="noopener">Facebook</a>
-        <a href="https://t.me/jahirulstudio" target="_blank" rel="noopener">Telegram</a>
-      </span>
-    </p>
+    </section>
+
+    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.3.0</p>
   </div>
 </div>
 <script>
@@ -578,7 +900,20 @@ var statusFilterValue = '';
 var prevStatus = {};
 var flashedAt = {};
 var lastDownloads = [];
-var settings = { connections: 16, categories: true, foldersBySite: false };
+var categoryFilterValue = '';
+var checksumByGid = {};
+var historyResults = []; /* /api/history matches for the current search (#17) */
+var statsAvailable = null; /* null = unknown, false = /api/stats missing */
+var settingsLoaded = false;
+/* connections/categories/foldersBySite are kept from the server and sent
+   back unchanged: they are no longer shown on the Settings page (#14),
+   but saving must not reset them. */
+var settings = {
+  connections: 16, categories: true, foldersBySite: false,
+  notifications: true, sound: true, autostart: false,
+  extensions: { chrome: true, brave: true, edge: true, opera: true, vivaldi: true, arc: true },
+  defaultVideoQuality: 'best', duplicateBehavior: 'ask', clipboardWatch: false
+};
 
 function el(id) { return document.getElementById(id); }
 
@@ -626,9 +961,15 @@ function api(path, options) {
     'X-BoltDM-Token': document.querySelector('meta[name="boltdm-token"]').content
   });
   return fetch(path, options).then(function (res) {
-    return res.json().then(function (data) {
-      if (!res.ok) throw new Error(data && data.error ? data.error : 'Request failed (' + res.status + ')');
-      return data;
+    return res.text().then(function (text) {
+      var data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { /* non-JSON error page */ }
+      if (!res.ok) {
+        var err = new Error(data && data.error ? data.error : 'Request failed (' + res.status + ')');
+        err.status = res.status;
+        throw err;
+      }
+      return data || {};
     });
   });
 }
@@ -641,81 +982,292 @@ function postJson(path, body) {
   });
 }
 
-/* ---------- settings tiles ---------- */
+/* ---------- app nav (#13) ---------- */
 
-function setSwitch(id, stateId, on) {
-  el(id).setAttribute('aria-checked', on ? 'true' : 'false');
-  el(stateId).textContent = on ? 'On' : 'Off';
-}
-function switchOn(id) {
-  return el(id).getAttribute('aria-checked') === 'true';
-}
-function bindSwitch(id, stateId) {
-  el(id).addEventListener('click', function () {
-    setSwitch(id, stateId, !switchOn(id));
+document.querySelectorAll('.app-nav button[data-page]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var page = btn.getAttribute('data-page');
+    document.querySelectorAll('.app-nav button[data-page]').forEach(function (b) {
+      var on = b === btn;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('.page').forEach(function (sec) {
+      sec.classList.toggle('on', sec.id === 'page-' + page);
+    });
   });
-}
-bindSwitch('catSwitch', 'catState');
-bindSwitch('siteSwitch', 'siteState');
-bindSwitch('delSwitch', 'delState');
-
-function setConnections(n) {
-  settings.connections = n === 8 ? 8 : 16;
-  var seg = el('connSeg');
-  var btns = seg.querySelectorAll('button[data-conn]');
-  btns.forEach(function (b) {
-    var on = Number(b.getAttribute('data-conn')) === settings.connections;
-    b.className = on ? 'on' : '';
-    if (on) {
-      var thumb = seg.querySelector('.seg-thumb');
-      requestAnimationFrame(function () {
-        thumb.style.left = b.offsetLeft + 'px';
-        thumb.style.width = b.offsetWidth + 'px';
-      });
-    }
-  });
-}
-el('connSeg').addEventListener('click', function (event) {
-  var btn = event.target.closest('button[data-conn]');
-  if (btn) setConnections(Number(btn.getAttribute('data-conn')));
 });
+
+/* ---------- settings page: exactly 7 options (#14) + update check (#21) ----------
+   1 download folder, 2 simultaneous downloads, 3 notifications/sound,
+   4 autostart, 5 extension per browser, 6 default video quality,
+   7 duplicate behavior. No speed limit option, by design. */
+
+function setSwitchEl(btn, on) { btn.setAttribute('aria-checked', on ? 'true' : 'false'); }
+function switchElOn(btn) { return btn.getAttribute('aria-checked') === 'true'; }
+function bindToggle(id, stateId, stateText) {
+  el(id).addEventListener('click', function () {
+    var on = !switchElOn(el(id));
+    setSwitchEl(el(id), on);
+    if (stateId) el(stateId).textContent = stateText ? stateText(on) : (on ? 'On' : 'Off');
+  });
+}
+bindToggle('notifSwitch');
+bindToggle('soundSwitch');
+bindToggle('autoSwitch', 'autoState');
+document.querySelectorAll('#browserGrid .switch[data-browser]').forEach(function (btn) {
+  btn.addEventListener('click', function () { setSwitchEl(btn, !switchElOn(btn)); });
+});
+
+function applySettings(data) {
+  if (!data) return;
+  if (data.downloadDir !== undefined) el('downloadDir').value = data.downloadDir || '';
+  if (data.maxConcurrent !== undefined) el('maxConcurrent').value = data.maxConcurrent || 3;
+  if (data.connections !== undefined) settings.connections = data.connections;
+  if (data.categories !== undefined) settings.categories = !!data.categories;
+  if (data.foldersBySite !== undefined) settings.foldersBySite = !!data.foldersBySite;
+  var notif = data.notifications !== undefined ? data.notifications : data.notification;
+  if (notif !== undefined) { settings.notifications = !!notif; setSwitchEl(el('notifSwitch'), !!notif); }
+  var sound = data.notificationSound !== undefined ? data.notificationSound : data.sound;
+  if (sound !== undefined) { settings.sound = !!sound; setSwitchEl(el('soundSwitch'), !!sound); }
+  if (data.autostart !== undefined) {
+    settings.autostart = !!data.autostart;
+    setSwitchEl(el('autoSwitch'), settings.autostart);
+    el('autoState').textContent = settings.autostart ? 'On' : 'Off';
+  }
+  var extMap = data.browserExtensions || data.extensions;
+  if (extMap && typeof extMap === 'object') {
+    Object.keys(settings.extensions).forEach(function (name) {
+      if (extMap[name] !== undefined) settings.extensions[name] = !!extMap[name];
+    });
+    document.querySelectorAll('#browserGrid .switch[data-browser]').forEach(function (btn) {
+      setSwitchEl(btn, !!settings.extensions[btn.getAttribute('data-browser')]);
+    });
+  }
+  var quality = data.defaultVideoQuality !== undefined ? data.defaultVideoQuality : data.videoQuality;
+  if (quality !== undefined && quality !== null && quality !== '') {
+    /* backend stores a height cap (0 = best); the select uses labels */
+    var qv = (quality === 0 || quality === 'best') ? 'best'
+      : (String(quality).match(/^(\d+)/) ? String(quality).match(/^(\d+)/)[1] + 'p' : 'best');
+    settings.defaultVideoQuality = qv;
+    el('videoQuality').value = qv;
+    if (el('videoQuality').value !== qv) el('videoQuality').value = 'best';
+  }
+  if (data.duplicateBehavior) {
+    settings.duplicateBehavior = data.duplicateBehavior;
+    el('duplicateBehavior').value = data.duplicateBehavior;
+  }
+  var clip = data.clipboardMonitor !== undefined ? data.clipboardMonitor : data.clipboardWatch;
+  if (clip !== undefined) setClipboardWatch(!!clip, false);
+}
+
+function settingsPayload() {
+  var extensions = {};
+  document.querySelectorAll('#browserGrid .switch[data-browser]').forEach(function (btn) {
+    extensions[btn.getAttribute('data-browser')] = switchElOn(btn);
+  });
+  var quality = el('videoQuality').value;
+  return {
+    downloadDir: el('downloadDir').value.trim(),
+    maxConcurrent: parseInt(el('maxConcurrent').value, 10) || 3,
+    notifications: switchElOn(el('notifSwitch')),
+    notificationSound: switchElOn(el('soundSwitch')),
+    autostart: switchElOn(el('autoSwitch')),
+    browserExtensions: extensions,
+    defaultVideoQuality: quality === 'best' ? 0 : (parseInt(quality, 10) || 0),
+    duplicateBehavior: el('duplicateBehavior').value,
+    clipboardMonitor: settings.clipboardWatch,
+    /* preserved, not shown on the Settings page */
+    connections: settings.connections,
+    categories: settings.categories,
+    foldersBySite: settings.foldersBySite
+  };
+}
 
 function loadSettings() {
   api('/api/settings').then(function (data) {
-    el('downloadDir').value = data.downloadDir || '';
-    el('maxConcurrent').value = data.maxConcurrent || 3;
-    setConnections(data.connections || 16);
-    setSwitch('catSwitch', 'catState', !!data.categories);
-    setSwitch('siteSwitch', 'siteState', !!data.foldersBySite);
+    settingsLoaded = true;
+    applySettings(data);
   }).catch(function (err) {
-    showMessage(err.message, true);
+    el('settingsHint').textContent = 'Settings could not be loaded: ' + err.message;
   });
 }
 
 function saveSettings() {
-  var dir = el('downloadDir').value.trim();
-  if (!dir) {
-    showMessage('Enter a download folder.', true);
+  var payload = settingsPayload();
+  if (!payload.downloadDir) {
+    el('settingsHint').textContent = 'Enter a download folder first.';
     return;
   }
-  postJson('/api/settings', {
-    downloadDir: dir,
-    connections: settings.connections,
-    maxConcurrent: parseInt(el('maxConcurrent').value, 10) || 3,
-    categories: switchOn('catSwitch'),
-    foldersBySite: switchOn('siteSwitch')
-  }).then(function (data) {
-    el('downloadDir').value = data.downloadDir;
-    el('maxConcurrent').value = data.maxConcurrent;
-    setConnections(data.connections);
-    setSwitch('catSwitch', 'catState', !!data.categories);
-    setSwitch('siteSwitch', 'siteState', !!data.foldersBySite);
+  el('saveSettingsBtn').disabled = true;
+  postJson('/api/settings', payload).then(function (data) {
+    settingsLoaded = true;
+    settings.notifications = payload.notifications;
+    settings.sound = payload.sound;
+    settings.autostart = payload.autostart;
+    settings.extensions = payload.browserExtensions;
+    settings.defaultVideoQuality = el('videoQuality').value;
+    settings.duplicateBehavior = payload.duplicateBehavior;
+    applySettings(data);
+    el('settingsHint').textContent = 'Settings saved.';
     showMessage('Settings saved.');
   }).catch(function (err) {
-    showMessage(err.message, true);
-  });
+    el('settingsHint').textContent = 'Could not save settings: ' + err.message;
+  }).then(function () { el('saveSettingsBtn').disabled = false; });
 }
 el('saveSettingsBtn').addEventListener('click', saveSettings);
+
+/* update check (#21) */
+el('updateCheckBtn').addEventListener('click', function () {
+  var btn = el('updateCheckBtn');
+  btn.disabled = true;
+  el('settingsHint').textContent = 'Checking for updates…';
+  postJson('/api/update-check', {}).then(function (data) {
+    var latest = data.latestVersion || data.version || '';
+    if (data.updateAvailable || (latest && latest !== '2.3.0')) {
+      el('settingsHint').textContent = 'BoltDM ' + (latest ? 'v' + String(latest).replace(/^v/, '') : 'update') +
+        ' is available.' + ((data.releaseUrl || data.url) ? ' ' + (data.releaseUrl || data.url) : '');
+    } else {
+      el('settingsHint').textContent = 'BoltDM v2.3.0 is up to date.';
+    }
+  }).catch(function (err) {
+    el('settingsHint').textContent = err.status === 404
+      ? 'Update check is not available in this build yet.'
+      : 'Update check failed: ' + err.message;
+  }).then(function () { btn.disabled = false; });
+});
+
+/* ---------- clipboard watch (#18) ----------
+   When on, a copied http(s) link is picked up while this window is
+   focused and placed in the Add box, ready to confirm. It never starts
+   a download by itself. */
+var lastClipboardText = '';
+function setClipboardWatch(on, save) {
+  settings.clipboardWatch = !!on;
+  setSwitchEl(el('clipSwitch'), settings.clipboardWatch);
+  el('clipState').textContent = settings.clipboardWatch ? 'Clipboard watch on' : 'Clipboard watch off';
+  try { localStorage.setItem('boltdm-clipboard-watch', settings.clipboardWatch ? '1' : '0'); } catch (e) {}
+  if (save && settingsLoaded) {
+    postJson('/api/settings', settingsPayload()).catch(function () { /* kept locally */ });
+  }
+}
+el('clipSwitch').addEventListener('click', function () {
+  setClipboardWatch(!settings.clipboardWatch, true);
+  if (settings.clipboardWatch) checkClipboard();
+});
+function checkClipboard() {
+  if (!settings.clipboardWatch || !navigator.clipboard || !navigator.clipboard.readText) return;
+  if (document.visibilityState !== 'visible' || !document.hasFocus()) return;
+  navigator.clipboard.readText().then(function (text) {
+    text = (text || '').trim();
+    if (!text || text === lastClipboardText) return;
+    lastClipboardText = text;
+    if (/^https?:\/\/\S+$/i.test(text) && el('urlInput').value.trim() !== text) {
+      el('urlInput').value = text;
+      showMessage('Link detected from clipboard. Press Add to download it.');
+    }
+  }).catch(function () { /* clipboard permission denied: stay quiet */ });
+}
+setInterval(checkClipboard, 2000);
+window.addEventListener('focus', checkClipboard);
+/* Backend clipboard watcher: GET /api/clipboard -> {enabled, event:{url,at}} */
+var clipboardApiAvailable = null;
+var lastClipboardEventAt = '';
+function pollClipboardEvent() {
+  if (!settings.clipboardWatch || clipboardApiAvailable === false) return;
+  api('/api/clipboard').then(function (data) {
+    clipboardApiAvailable = true;
+    var ev = data && data.event;
+    if (ev && ev.url && ev.at !== lastClipboardEventAt) {
+      lastClipboardEventAt = ev.at || ev.url;
+      if (el('urlInput').value.trim() !== ev.url) {
+        el('urlInput').value = ev.url;
+        showMessage('Link detected from clipboard. Press Add to download it.');
+      }
+    }
+  }).catch(function (err) {
+    if (err.status === 404) clipboardApiAvailable = false;
+  });
+}
+setInterval(pollClipboardEvent, 2000);
+try {
+  if (localStorage.getItem('boltdm-clipboard-watch') === '1') setClipboardWatch(true, false);
+} catch (e) {}
+
+/* ---------- scheduler (#15): one download window ----------
+   GET/POST /api/scheduler {enabled, start, stop, days[0=Sun..6=Sat],
+   shutdownWhenDone}. Outside the window the backend pauses all
+   downloads; inside, it resumes them. */
+bindToggle('schedSwitch', 'schedState');
+bindToggle('shutdownSwitch', 'shutdownState');
+document.querySelectorAll('#schedDays .day-chip').forEach(function (chip) {
+  chip.addEventListener('click', function () { chip.classList.toggle('on'); });
+});
+
+function applyScheduler(data) {
+  if (!data) return;
+  var enabled = data.enabled !== undefined ? data.enabled : data.scheduleEnabled;
+  if (enabled !== undefined) {
+    setSwitchEl(el('schedSwitch'), !!enabled);
+    el('schedState').textContent = enabled ? 'On' : 'Off';
+  }
+  var startT = data.start || data.scheduleStart;
+  var stopT = data.stop || data.scheduleStop;
+  if (startT) el('schedStart').value = startT;
+  if (stopT) el('schedStop').value = stopT;
+  var days = data.days !== undefined ? data.days : data.scheduleDays;
+  if (Array.isArray(days)) {
+    document.querySelectorAll('#schedDays .day-chip').forEach(function (chip) {
+      var day = Number(chip.getAttribute('data-day'));
+      chip.classList.toggle('on', days.length === 0 || days.indexOf(day) >= 0);
+    });
+  }
+  if (data.shutdownWhenDone !== undefined) {
+    setSwitchEl(el('shutdownSwitch'), !!data.shutdownWhenDone);
+    el('shutdownState').textContent = data.shutdownWhenDone ? 'On' : 'Off';
+  }
+  if (data.windowOpen !== undefined && enabled) {
+    el('schedWindowState').textContent = data.windowOpen
+      ? 'Window is open now. Downloads are running.'
+      : 'Window is closed now. Downloads are paused until it opens.';
+  } else if (!enabled) {
+    el('schedWindowState').textContent = 'Downloads run at any time.';
+  }
+}
+
+function loadScheduler() {
+  api('/api/scheduler').then(applyScheduler).catch(function (err) {
+    if (err.status === 404) {
+      el('schedHint').textContent = 'Scheduler is not available in this build yet.';
+    }
+  });
+}
+
+el('schedSaveBtn').addEventListener('click', function () {
+  var days = [];
+  document.querySelectorAll('#schedDays .day-chip.on').forEach(function (chip) {
+    days.push(Number(chip.getAttribute('data-day')));
+  });
+  if (switchElOn(el('schedSwitch')) && !days.length) {
+    el('schedHint').textContent = 'Pick at least one day, or turn the scheduler off.';
+    return;
+  }
+  el('schedSaveBtn').disabled = true;
+  postJson('/api/scheduler', {
+    enabled: switchElOn(el('schedSwitch')),
+    start: el('schedStart').value || '02:00',
+    stop: el('schedStop').value || '08:00',
+    days: days.length === 7 ? [] : days, /* empty = every day */
+    shutdownWhenDone: switchElOn(el('shutdownSwitch'))
+  }).then(function (data) {
+    applyScheduler(data);
+    el('schedHint').textContent = 'Schedule saved.';
+  }).catch(function (err) {
+    el('schedHint').textContent = err.status === 404
+      ? 'Scheduler is not available in this build yet.'
+      : 'Could not save schedule: ' + err.message;
+  }).then(function () { el('schedSaveBtn').disabled = false; });
+});
 
 /* ---------- add / batch ---------- */
 
@@ -726,10 +1278,17 @@ function addDownload() {
     return;
   }
   el('addBtn').disabled = true;
-  postJson('/api/add', { url: url }).then(function (data) {
+  var behavior = el('duplicateBehavior').value || settings.duplicateBehavior || 'ask';
+  postJson('/api/add', { url: url, duplicateBehavior: behavior }).then(function (data) {
     if (data && data.duplicate) {
-      if (window.confirm('This link is already in your download list (' + (data.name || 'download') + '). Download it again anyway?')) {
-        return postJson('/api/add', { url: url, force: true }).then(function () {
+      if (behavior === 'skip') {
+        showMessage('Already in your list. Skipped (duplicate setting).');
+        return;
+      }
+      var again = behavior === 'allow' || behavior === 'always' ||
+        window.confirm('This link is already in your download list (' + (data.name || 'download') + '). Download it again anyway?');
+      if (again) {
+        return postJson('/api/add', { url: url, force: true, duplicateBehavior: behavior }).then(function () {
           el('urlInput').value = '';
           showMessage('Download added.');
           refresh();
@@ -757,16 +1316,33 @@ el('batchToggle').addEventListener('click', function () {
   var open = panel.classList.toggle('open');
   el('batchToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
 });
+function batchUrls() {
+  return el('batchInput').value.split(/\s+/).map(function (u) { return u.trim(); })
+    .filter(function (u) { return /^https?:\/\//i.test(u); });
+}
+el('batchInput').addEventListener('input', function () {
+  var n = batchUrls().length;
+  el('batchCount').textContent = n ? n + ' link' + (n === 1 ? '' : 's') + ' ready' : 'One link per line';
+});
 el('batchAddBtn').addEventListener('click', function () {
-  var text = el('batchInput').value.trim();
-  if (!text) { showMessage('Paste at least one link.', true); return; }
-  postJson('/api/add-batch', { text: text }).then(function (data) {
-    showMessage('Added ' + data.added + ' of ' + data.total + ' links' +
+  var urls = batchUrls();
+  if (!urls.length) { showMessage('Paste at least one link.', true); return; }
+  el('batchAddBtn').disabled = true;
+  var payload = { urls: urls, text: urls.join('\n') };
+  postJson('/api/batch-add', payload).catch(function (err) {
+    if (err.status === 404) return postJson('/api/add-batch', { text: payload.text });
+    throw err;
+  }).then(function (data) {
+    var added = data.added !== undefined ? data.added : urls.length;
+    var total = data.total !== undefined ? data.total : urls.length;
+    showMessage('Added ' + added + ' of ' + total + ' links' +
       (data.duplicates ? ' (' + data.duplicates + ' already in list)' : '') +
       (data.failed ? ' (' + data.failed + ' failed)' : '') + '.');
     el('batchInput').value = '';
+    el('batchCount').textContent = 'One link per line';
     refresh();
-  }).catch(function (err) { showMessage(err.message, true); });
+  }).catch(function (err) { showMessage(err.message, true); })
+    .then(function () { el('batchAddBtn').disabled = false; });
 });
 
 /* ---------- rows ---------- */
@@ -785,6 +1361,31 @@ var ACT = {
   folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'
 };
+
+function categoryOf(d) {
+  if (d && d.category) {
+    var c = String(d.category);
+    var aliases = { audio: 'Music', archives: 'Compressed', archive: 'Compressed', other: 'Others' };
+    if (aliases[c.toLowerCase()]) return aliases[c.toLowerCase()];
+    var known = ['Video', 'Music', 'Images', 'Documents', 'Compressed', 'Programs', 'Design', 'Fonts', 'Others'];
+    for (var i = 0; i < known.length; i++) {
+      if (known[i].toLowerCase() === c.toLowerCase()) return known[i];
+    }
+    return c;
+  }
+  var ext = (String((d && d.name) || '').match(/\.([a-z0-9]{2,5})$/i) || [])[1];
+  if (!ext) return 'Others';
+  ext = ext.toLowerCase();
+  if (['mp4', 'mkv', 'webm', 'mov', 'avi', 'm4v', 'ts'].indexOf(ext) >= 0) return 'Video';
+  if (['mp3', 'm4a', 'wav', 'flac', 'ogg', 'aac'].indexOf(ext) >= 0) return 'Music';
+  if (['psd', 'ai', 'xd', 'sketch', 'fig'].indexOf(ext) >= 0) return 'Design';
+  if (['ttf', 'otf', 'woff', 'woff2'].indexOf(ext) >= 0) return 'Fonts';
+  if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'tiff'].indexOf(ext) >= 0) return 'Images';
+  if (['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'epub'].indexOf(ext) >= 0) return 'Documents';
+  if (['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz', 'iso'].indexOf(ext) >= 0) return 'Compressed';
+  if (['exe', 'msi', 'apk', 'dmg', 'deb', 'bat', 'cmd'].indexOf(ext) >= 0) return 'Programs';
+  return 'Others';
+}
 
 function kindOf(name) {
   var ext = (String(name || '').match(/\.([a-z0-9]{2,5})$/i) || [])[1];
@@ -815,7 +1416,7 @@ function doAction(action, gid) {
   var body = { gid: gid };
   if (action === 'remove') {
     if (!window.confirm('Remove this download from the list?')) return;
-    body.deleteFile = switchOn('delSwitch');
+    body.deleteFile = false;
   }
   postJson('/api/' + action, body).then(function () {
     refresh();
@@ -855,10 +1456,20 @@ function metaHTML(d, total, done, connecting) {
 function renderDownloads(downloads) {
   lastDownloads = downloads || [];
   var query = (el('searchInput').value || '').toLowerCase();
-  downloads = lastDownloads.filter(function (d) {
+  var pool = lastDownloads;
+  if (query && historyResults.length) {
+    var seen = {};
+    lastDownloads.forEach(function (d) { seen[d.gid] = true; });
+    pool = lastDownloads.concat(historyResults.filter(function (d) { return !seen[d.gid]; }));
+  }
+  downloads = pool.filter(function (d) {
     if (statusFilterValue && d.status !== statusFilterValue) return false;
-    if (query && (d.name || '').toLowerCase().indexOf(query) === -1 &&
-        (d.url || '').toLowerCase().indexOf(query) === -1) return false;
+    if (categoryFilterValue && categoryOf(d) !== categoryFilterValue) return false;
+    if (query) {
+      var hay = [d.name, d.url, d.sourceUrl, d.filePath, categoryOf(d), d.status]
+        .join(' ').toLowerCase();
+      if (hay.indexOf(query) === -1) return false;
+    }
     return true;
   });
   var rows = el('rows');
@@ -898,13 +1509,25 @@ function renderDownloads(downloads) {
 
     var extra = '';
     if (d.status === 'complete') {
+      var sum = checksumByGid[d.gid] || null;
+      var shownHash = (sum && (sum.sha256 || sum.checksum || sum.hash)) || d.checksum || d.sha256 || d.md5 || '';
+      var shownAlgo = (sum && sum.algorithm) || (d.sha256 ? 'SHA-256' : (d.md5 ? 'MD5' : 'SHA-256'));
+      var verdict = '';
+      if (sum) {
+        if (sum.match === true || sum.verified === true) verdict = ' <span class="ok">Verified</span>';
+        else if (sum.match === false || sum.verified === false) verdict = ' <span class="bad">Does not match</span>';
+      }
       extra = '<div class="zip-actions">' +
         '<button class="zip-btn act-open-file" type="button">Open File</button>' +
         (kind === 'zip'
           ? '<button class="zip-btn act-contents" type="button">Contents</button>' +
             '<button class="zip-btn act-extract" type="button">Extract</button>'
           : '') +
+        '<button class="zip-btn act-checksum" type="button">' + (shownHash ? 'Verify checksum' : 'Checksum') + '</button>' +
         '</div>' +
+        (shownHash
+          ? '<p class="meta checksum-line">' + esc(shownAlgo) + ': <code>' + esc(shownHash) + '</code>' + verdict + '</p>'
+          : '') +
         (d.filePath ? '<p class="meta row-path" title="' + esc(d.filePath) + '">' + esc(d.filePath) + '</p>' : '');
     }
     if (d.status === 'error') {
@@ -920,6 +1543,7 @@ function renderDownloads(downloads) {
       '<div class="row-main">' +
         '<div class="row-top"><span class="fname" title="' + esc(d.name || '') + '">' +
           esc(d.name || 'download') + '</span>' +
+          '<span class="cat-tag">' + esc(categoryOf(d)) + '</span>' +
           '<span class="pct">' + (connecting ? 'Connecting…' : Math.floor(pct) + '%') + '</span></div>' +
         '<div class="' + liquidCls + '">' +
           '<div class="liquid-fill" style="width:' + pct.toFixed(1) + '%;--glow:' + vars.glow +
@@ -962,6 +1586,8 @@ function renderDownloads(downloads) {
     if (contents) contents.addEventListener('click', function () { doArchiveList(d.gid, row); });
     var extract = row.querySelector('.act-extract');
     if (extract) extract.addEventListener('click', function () { doArchiveExtract(d.gid); });
+    var checksumBtn = row.querySelector('.act-checksum');
+    if (checksumBtn) checksumBtn.addEventListener('click', function () { doChecksum(d); });
     var source = row.querySelector('.act-source');
     if (source) source.addEventListener('click', function () { window.open(d.sourceUrl, '_blank'); });
 
@@ -990,10 +1616,69 @@ function doArchiveExtract(gid) {
   }).catch(function (err) { showMessage(err.message, true); });
 }
 
+function doChecksum(d) {
+  var known = d.checksum || d.sha256 || d.md5 || '';
+  showMessage('Computing checksum for ' + (d.name || 'download') + '…');
+  postJson('/api/checksum', { gid: d.gid, expected: known || undefined }).then(function (data) {
+    checksumByGid[d.gid] = data || {};
+    var hash = data.sha256 || data.checksum || data.hash || '';
+    if (data.match === false || data.verified === false) {
+      showMessage('Checksum does not match for ' + (d.name || 'download') + '.', true);
+    } else if (hash) {
+      showMessage((data.algorithm || 'SHA-256') + ' checksum ready for ' + (d.name || 'download') + '.');
+    } else {
+      showMessage('Checksum finished for ' + (d.name || 'download') + '.');
+    }
+    renderDownloads(lastDownloads);
+  }).catch(function (err) {
+    showMessage(err.status === 404
+      ? 'Checksum is not available in this build yet.'
+      : 'Checksum failed: ' + err.message, true);
+  });
+}
+
+function applyStats(stats, downloads) {
+  var active = stats && (stats.active !== undefined ? stats.active : stats.activeCount);
+  if (active === undefined && downloads) {
+    active = downloads.filter(function (d) {
+      return d.status === 'active' || d.status === 'waiting';
+    }).length;
+  }
+  if (active !== undefined) el('statActive').textContent = active;
+  var speed = stats && (stats.totalSpeed !== undefined ? stats.totalSpeed : stats.speed);
+  if (speed !== undefined) el('totalSpeed').textContent = formatSpeed(speed);
+  var today = stats && (stats.downloadedToday !== undefined ? stats.downloadedToday
+    : (stats.todayBytes !== undefined ? stats.todayBytes : stats.bytesToday));
+  if (today !== undefined) {
+    el('statToday').textContent = formatBytes(today);
+  } else if (downloads && statsAvailable === false) {
+    /* No stats endpoint: show bytes completed in the current list. */
+    var sum = 0;
+    downloads.forEach(function (d) {
+      if (d.status === 'complete') sum += Number(d.totalLength) || Number(d.completedLength) || 0;
+    });
+    el('statToday').textContent = formatBytes(sum);
+  }
+}
+
+function refreshStats() {
+  if (statsAvailable === false) return;
+  api('/api/stats').then(function (stats) {
+    statsAvailable = true;
+    applyStats(stats, null);
+  }).catch(function (err) {
+    if (err.status === 404) statsAvailable = false; /* older backend: use list totals */
+  });
+}
+
 function refresh() {
   api('/api/status').then(function (status) {
     el('totalSpeed').textContent = formatSpeed(status.totalSpeed);
-    if (status.appVersion) el('appVersion').textContent = 'v' + status.appVersion;
+    if (status.appVersion) {
+      el('appVersion').textContent = 'v' + status.appVersion;
+      el('aboutVersion').textContent = 'v' + status.appVersion;
+    }
+    applyStats(status, null);
     if (!status.aria2) {
       showMessage(status.error || 'aria2c is not running. Downloads are unavailable.', true);
     }
@@ -1003,6 +1688,8 @@ function refresh() {
 
   api('/api/downloads').then(function (data) {
     renderDownloads(data.downloads || []);
+    if (statsAvailable === false) applyStats(null, lastDownloads);
+    else applyStats(null, lastDownloads);
   }).catch(function (err) {
     showMessage(err.message, true);
   });
@@ -1017,7 +1704,36 @@ document.querySelectorAll('.filter-row .chip').forEach(function (chip) {
     renderDownloads(lastDownloads);
   });
 });
-el('searchInput').addEventListener('input', function () { renderDownloads(lastDownloads); });
+var historyTimer = null;
+el('searchInput').addEventListener('input', function () {
+  renderDownloads(lastDownloads);
+  var query = el('searchInput').value.trim();
+  if (historyTimer) clearTimeout(historyTimer);
+  if (!query) { historyResults = []; return; }
+  historyTimer = setTimeout(function () {
+    api('/api/history?q=' + encodeURIComponent(query) + '&limit=100').then(function (data) {
+      var entries = (data && (data.history || data.entries)) || [];
+      historyResults = entries.map(function (e) {
+        return {
+          gid: e.gid, name: e.name, url: e.url, status: e.status || 'complete',
+          filePath: e.filePath, category: e.category, sha256: e.sha256,
+          totalLength: e.size || 0, completedLength: e.size || 0,
+          percent: e.status === 'complete' ? 100 : 0, downloadSpeed: 0
+        };
+      });
+      renderDownloads(lastDownloads);
+    }).catch(function () { historyResults = []; /* list search still works */ });
+  }, 300);
+});
+document.querySelectorAll('.cat-row .chip[data-category]').forEach(function (chip) {
+  chip.addEventListener('click', function () {
+    categoryFilterValue = chip.getAttribute('data-category') || '';
+    document.querySelectorAll('.cat-row .chip[data-category]').forEach(function (c) {
+      c.classList.toggle('on', c === chip);
+    });
+    renderDownloads(lastDownloads);
+  });
+});
 
 el('pauseAllBtn').addEventListener('click', function () {
   postJson('/api/pause-all', {}).then(function () { showMessage('All downloads paused.'); refresh(); })
@@ -1049,8 +1765,11 @@ el('shutdownBtn').addEventListener('click', function () {
 });
 
 loadSettings();
+loadScheduler();
 refresh();
+refreshStats();
 pollTimer = setInterval(refresh, 1000);
+setInterval(refreshStats, 2000);
 </script>
 
 </body>

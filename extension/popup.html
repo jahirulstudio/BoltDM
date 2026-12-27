@@ -32,7 +32,7 @@
     }
     * { box-sizing: border-box; }
     body {
-      margin:0; width:308px; padding:0;
+      margin:0; width:296px; padding:0;
       font-family:"Instrument Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
       background:var(--win-grad); color:var(--ink); font-size:14px;
       font-variant-numeric:tabular-nums;
@@ -40,16 +40,16 @@
     .wrap{
       background:var(--glass);
       -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%);
-      border-radius:0; padding:18px;
+      border-radius:0; padding:15px;
       box-shadow:inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--refract), 0 18px 40px rgba(0,0,0,.35);
     }
-    header { display:flex; align-items:center; gap:11px; margin-bottom:14px; }
-    header img { width:34px; height:34px; border-radius:9px; }
+    header { display:flex; align-items:center; gap:10px; margin-bottom:11px; }
+    header img { width:30px; height:30px; border-radius:8px; }
     header h1 { font-size:16.5px; margin:0; font-weight:700; letter-spacing:-.01em; }
     header p { margin:1px 0 0; font-size:12px; color:var(--muted); }
     .status-card {
       background:var(--glass); border:1px solid var(--stroke-soft); border-radius:16px;
-      padding:12px 14px; margin-bottom:12px; box-shadow:inset 0 1px 0 var(--rim-soft);
+      padding:9px 13px; margin-bottom:10px; box-shadow:inset 0 1px 0 var(--rim-soft);
     }
     .status-row { display:flex; align-items:center; justify-content:space-between; padding:4px 0; }
     .status-row .label { color:var(--muted); font-size:13px; font-weight:600; }
@@ -59,8 +59,8 @@
     .dot.offline { background:var(--red-ink); }
     .toggle-row {
       display:flex; align-items:center; justify-content:space-between; gap:10px;
-      padding:12px 2px; border-top:1px solid var(--stroke-soft); border-bottom:1px solid var(--stroke-soft);
-      margin-bottom:14px;
+      padding:9px 2px; border-top:1px solid var(--stroke-soft); border-bottom:1px solid var(--stroke-soft);
+      margin-bottom:0;
     }
     .toggle-row .toggle-label { font-weight:600; font-size:13.5px; }
     .toggle-row .toggle-hint { display:block; font-size:12px; color:var(--muted); font-weight:400; margin-top:2px; }
@@ -86,6 +86,19 @@
     button.primary:hover { filter:brightness(1.08); }
     .offline-note { display:none; font-size:12px; color:var(--red-ink); margin-top:10px; line-height:1.45; }
     .offline-note.visible { display:block; }
+    .settings{ margin:4px 0 12px; }
+    .settings summary{ font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin:12px 0 2px; font-weight:700; cursor:pointer; list-style:none; }
+    .settings summary::-webkit-details-marker{ display:none; }
+    .settings summary::after{ content:" ›"; letter-spacing:0; }
+    .settings[open] summary::after{ content:" ⌄"; }
+    .select-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 2px; border-bottom:1px solid var(--stroke-soft); }
+    .select-row label{ font-weight:600; font-size:13.5px; }
+    .select-row select{
+      background:var(--glass-strong); color:var(--ink); border:1px solid var(--stroke-soft);
+      border-radius:999px; padding:6px 10px; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer;
+    }
+    .select-row select option{ color:#111; }
+    .app-settings{ font-size:12px; color:var(--muted); line-height:1.5; margin:9px 2px 0; word-break:break-all; }
     .foot{ margin-top:12px; padding-top:10px; border-top:1px solid var(--stroke-soft); font-size:12px; color:var(--muted); }
     .foot strong{ color:var(--ink); }
     .foot a{ color:var(--accent-ink); text-decoration:none; font-weight:600; }
@@ -98,7 +111,7 @@
       <img src="icons/icon48.png" alt="" />
       <div>
         <h1>BoltDM</h1>
-        <p>Local download manager</p>
+        <p>Local download manager · <span id="ext-version"></span></p>
       </div>
     </header>
 
@@ -139,12 +152,57 @@
       </span>
     </div>
 
+    <details class="settings" aria-label="Settings">
+      <summary>Settings</summary>
+      <div class="select-row">
+        <label for="default-quality">Default video quality</label>
+        <select id="default-quality">
+          <option value="best">Best</option>
+          <option value="2160">2160p</option>
+          <option value="1440">1440p</option>
+          <option value="1080">1080p</option>
+          <option value="720">720p</option>
+          <option value="480">480p</option>
+          <option value="audio">Audio</option>
+        </select>
+      </div>
+      <div class="select-row">
+        <label for="duplicate-behavior">Duplicate downloads</label>
+        <select id="duplicate-behavior">
+          <option value="ask">Ask me</option>
+          <option value="anyway">Download anyway</option>
+          <option value="skip">Skip</option>
+        </select>
+      </div>
+      <div class="toggle-row">
+        <label for="notifications-toggle" class="toggle-label">
+          Notifications
+          <span class="toggle-hint">Complete, offline and queue notices</span>
+        </label>
+        <span class="switch">
+          <input type="checkbox" id="notifications-toggle" />
+          <span class="slider" aria-hidden="true"></span>
+        </span>
+      </div>
+      <div class="toggle-row">
+        <label for="clipboard-toggle" class="toggle-label">
+          Copied link prompt
+          <span class="toggle-hint">Offer BoltDM when you copy a link</span>
+        </label>
+        <span class="switch">
+          <input type="checkbox" id="clipboard-toggle" />
+          <span class="slider" aria-hidden="true"></span>
+        </span>
+      </div>
+      <p class="app-settings" id="app-settings">App settings load when BoltDM is online.</p>
+    </details>
+
     <button type="button" class="primary" id="open-manager">Open manager</button>
     <p style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.45">
       On YouTube and other video sites, use the Download button on the video itself to pick a quality.
     </p>
     <p class="offline-note" id="offline-note">
-      The BoltDM app is offline. Start it, then reopen this popup. Downloads use Chrome normally while it is offline.
+      The BoltDM app is offline. Downloads stay in Chrome normally — nothing is cancelled or queued unless you choose “Queue for BoltDM” on a notice.
     </p>
     <div class="foot">
       Developed by <strong>Jahirul Islam</strong> (Jahirul Studio)

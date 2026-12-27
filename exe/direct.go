@@ -28,20 +28,23 @@ import (
 // ---------------------------------------------------------------------------
 
 type directJob struct {
-	ID         string
-	URL        string
-	Headers    []string
-	Out        string
-	Dir        string
-	PostData   string
-	Status     string // active, paused, complete, error
-	Downloaded int64
-	Total      int64
-	Speed      int64
-	Err        string
-	cancel     context.CancelFunc
-	lastBytes  int64
-	lastTime   time.Time
+	ID           string
+	URL          string
+	Headers      []string
+	Out          string
+	Dir          string
+	PostData     string
+	Status       string // active, paused, complete, error
+	Downloaded   int64
+	Total        int64
+	Speed        int64
+	Err          string
+	cancel       context.CancelFunc
+	lastBytes    int64
+	lastTime     time.Time
+	retries      int
+	stalled      bool
+	lastProgress time.Time
 }
 
 var (
@@ -173,21 +176,102 @@ func (j *directJob) filePath() string {
 	return filepath.Join(j.Dir, j.Out)
 }
 
+// directStallTimeout: no bytes for this long = dead connection (#23).
+// A var so tests can shrink it.
+var directStallTimeout = 90 * time.Second
+
+const directMaxRetries = 3
+
+// runDirectDownload retries transient failures (stall, network drop,
+// 5xx) with backoff, resuming from bytes on disk. POST downloads are
+// never auto-retried: replaying a form could repeat a server action.
 func runDirectDownload(job *directJob) {
+	for {
+		outcome := runDirectDownloadOnce(job)
+		if outcome != "error" || job.PostData != "" {
+			return
+		}
+		directMu.Lock()
+		job.retries++
+		retries := job.retries
+		errText := job.Err
+		directMu.Unlock()
+		if retries > directMaxRetries || strings.Contains(errText, "server returned 4") {
+			return
+		}
+		backoff := time.Duration(retries*retries) * 2 * time.Second
+		log.Printf("direct download d-%s failed (%s); retry %d/%d in %s", job.ID, redactURLsInText(errText), retries, directMaxRetries, backoff)
+		directMu.Lock()
+		job.Status = "active"
+		job.Err = ""
+		directMu.Unlock()
+		saveDirectJobs()
+		time.Sleep(backoff)
+		// A pause/remove during backoff wins.
+		directMu.Lock()
+		_, exists := directJobs[job.ID]
+		paused := job.Status == "paused"
+		directMu.Unlock()
+		if !exists || paused {
+			return
+		}
+	}
+}
+
+func runDirectDownloadOnce(job *directJob) string {
 	ctx, cancel := context.WithCancel(context.Background())
 	directMu.Lock()
 	job.cancel = cancel
 	job.Status = "active"
 	job.Err = ""
+	job.stalled = false
 	job.lastBytes = job.Downloaded
 	job.lastTime = time.Now()
+	job.lastProgress = time.Now()
 	directMu.Unlock()
 	defer cancel()
+	// Stall watchdog: covers connect, headers and body reads, which
+	// have no http.Client timeout of their own.
+	stopWatchdog := make(chan struct{})
+	defer close(stopWatchdog)
+	go func() {
+		interval := directStallTimeout / 3
+		if interval > 5*time.Second {
+			interval = 5 * time.Second
+		}
+		if interval < 50*time.Millisecond {
+			interval = 50 * time.Millisecond
+		}
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-stopWatchdog:
+				return
+			case <-ticker.C:
+				directMu.Lock()
+				idle := time.Since(job.lastProgress)
+				active := job.Status == "active"
+				if active && idle > directStallTimeout {
+					job.stalled = true
+				}
+				stalled := job.stalled
+				directMu.Unlock()
+				if stalled {
+					log.Printf("direct download d-%s stalled (no bytes for %s); restarting", job.ID, directStallTimeout)
+					cancel()
+					return
+				}
+			}
+		}
+	}()
 
 	path := job.filePath()
 	// Parallel range segments for large GET downloads (item 34).
-	if job.PostData == "" && tryParallelDirect(ctx, job, path) {
-		return
+	if job.PostData == "" {
+		if handled, outcome := tryParallelDirect(ctx, job, path); handled {
+			return outcome
+		}
 	}
 	// Resume from bytes already on disk when the server allows it.
 	var offset int64
@@ -205,7 +289,7 @@ func runDirectDownload(job *directJob) {
 	req, err := http.NewRequestWithContext(ctx, method, job.URL, bodyReader)
 	if err != nil {
 		failDirect(job, err)
-		return
+		return "error"
 	}
 	if job.PostData != "" {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -224,13 +308,28 @@ func runDirectDownload(job *directJob) {
 
 	resp, err := directHTTPClient().Do(req)
 	if err != nil {
+		if ctx.Err() != nil {
+			directMu.Lock()
+			stalled := job.stalled
+			if !stalled {
+				job.Status = "paused"
+				job.Speed = 0
+			}
+			directMu.Unlock()
+			if !stalled {
+				saveDirectJobs()
+				return "paused"
+			}
+			failDirect(job, fmt.Errorf("download stalled: no data for %s", directStallTimeout))
+			return "error"
+		}
 		failDirect(job, err)
-		return
+		return "error"
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent {
 		failDirect(job, fmt.Errorf("server returned %s", resp.Status))
-		return
+		return "error"
 	}
 	if resp.StatusCode == http.StatusOK {
 		offset = 0 // server ignored the Range request; start over
@@ -259,7 +358,7 @@ func runDirectDownload(job *directJob) {
 	f, err := os.OpenFile(path, flags, 0o644)
 	if err != nil {
 		failDirect(job, err)
-		return
+		return "error"
 	}
 	defer f.Close()
 	// Marker so a later fallback for the same file knows this
@@ -279,10 +378,11 @@ func runDirectDownload(job *directJob) {
 		if n > 0 {
 			if _, err := f.Write(buf[:n]); err != nil {
 				failDirect(job, err)
-				return
+				return "error"
 			}
 			directMu.Lock()
 			job.Downloaded += int64(n)
+			job.lastProgress = time.Now()
 			now := time.Now()
 			if elapsed := now.Sub(job.lastTime).Seconds(); elapsed >= 0.5 {
 				job.Speed = int64(float64(job.Downloaded-job.lastBytes) / elapsed)
@@ -301,14 +401,21 @@ func runDirectDownload(job *directJob) {
 		if readErr != nil {
 			if ctx.Err() != nil {
 				directMu.Lock()
-				job.Status = "paused"
+				stalled := job.stalled
+				if !stalled {
+					job.Status = "paused"
+				}
 				job.Speed = 0
 				directMu.Unlock()
+				if stalled {
+					failDirect(job, fmt.Errorf("download stalled: no data for %s", directStallTimeout))
+					return "error"
+				}
 				saveDirectJobs()
-				return
+				return "paused"
 			}
 			failDirect(job, readErr)
-			return
+			return "error"
 		}
 	}
 
@@ -317,12 +424,14 @@ func runDirectDownload(job *directJob) {
 	directMu.Lock()
 	job.Status = "complete"
 	job.Speed = 0
+	job.retries = 0
 	if job.Total < job.Downloaded {
 		job.Total = job.Downloaded
 	}
 	directMu.Unlock()
 	saveDirectJobs()
 	log.Printf("direct fallback download d-%s complete: %s (%d bytes)", job.ID, path, job.Downloaded)
+	return "complete"
 }
 
 func failDirect(job *directJob, err error) {
@@ -376,7 +485,10 @@ func directJobAction(id, action string, deleteFile bool) error {
 	case "pause":
 		directMu.Lock()
 		cancel := job.cancel
+		job.Status = "paused"
+		job.Speed = 0
 		directMu.Unlock()
+		saveDirectJobs()
 		if cancel != nil {
 			cancel()
 		}
@@ -388,6 +500,9 @@ func directJobAction(id, action string, deleteFile bool) error {
 		if status == "active" {
 			return nil
 		}
+		directMu.Lock()
+		job.retries = 0
+		directMu.Unlock()
 		go runDirectDownload(job)
 		return nil
 	case "remove":

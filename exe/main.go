@@ -33,7 +33,7 @@ const (
 	port    = 16800
 	rpcPort = 16801
 	uiURL   = "http://127.0.0.1:16800/"
-	version = "2.1.21"
+	version = "2.3.0"
 )
 
 // Developer links, shown in the manager page, extension popup and tray.
@@ -79,6 +79,23 @@ type settings struct {
 	MaxConcurrent int    `json:"maxConcurrent"`
 	Categories    bool   `json:"categories"`
 	FoldersBySite bool   `json:"foldersBySite"`
+	// v2.3 settings. Pointer-free with load-time defaults: older
+	// config files get the defaults in loadSettings.
+	Notifications       bool            `json:"notifications"`
+	NotificationSound   bool            `json:"notificationSound"`
+	Autostart           bool            `json:"autostart"`
+	BrowserExtensions   map[string]bool `json:"browserExtensions,omitempty"`
+	DefaultVideoQuality int             `json:"defaultVideoQuality"` // height cap, 0 = best
+	DuplicateBehavior   string          `json:"duplicateBehavior"`   // ask|skip|allow
+	ClipboardMonitor    bool            `json:"clipboardMonitor"`
+	DefenderScan        bool            `json:"defenderScan"`
+	ChecksumOnComplete  bool            `json:"checksumOnComplete"`
+	ScheduleEnabled     bool            `json:"scheduleEnabled"`
+	ScheduleStart       string          `json:"scheduleStart"`          // HH:MM local
+	ScheduleStop        string          `json:"scheduleStop"`           // HH:MM local
+	ScheduleDays        []int           `json:"scheduleDays,omitempty"` // 0=Sunday, empty=all
+	ShutdownWhenDone    bool            `json:"shutdownWhenDone"`
+	PairedExtensionIDs  []string        `json:"pairedExtensionIds,omitempty"`
 	// CertTrustDeclined remembers a refused certificate-trust prompt
 	// so startup does not nag on every launch.
 	CertTrustDeclined bool `json:"certTrustDeclined,omitempty"`
@@ -207,35 +224,7 @@ func categoryDirFor(baseDir, filename, contentType string, isVideo bool, pageURL
 	if !s.Categories {
 		return baseDir
 	}
-	cat := "Others"
-	if isVideo {
-		cat = "Video"
-	} else {
-		ext := strings.ToLower(filepath.Ext(filename))
-		switch ext {
-		case ".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v", ".wmv", ".flv", ".mpg", ".mpeg", ".ts":
-			cat = "Video"
-		case ".mp3", ".m4a", ".ogg", ".wav", ".flac", ".aac", ".opus", ".wma":
-			cat = "Music"
-		case ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".md", ".csv", ".epub", ".rtf", ".odt":
-			cat = "Documents"
-		case ".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".iso":
-			cat = "Compressed"
-		case ".exe", ".msi", ".apk", ".dmg", ".deb", ".rpm", ".appimage":
-			cat = "Programs"
-		case ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg", ".tiff", ".heic":
-			cat = "Images"
-		default:
-			switch {
-			case strings.HasPrefix(contentType, "video/"):
-				cat = "Video"
-			case strings.HasPrefix(contentType, "audio/"):
-				cat = "Music"
-			case strings.HasPrefix(contentType, "image/"):
-				cat = "Images"
-			}
-		}
-	}
+	cat := categoryFor(filename, contentType, isVideo)
 	dir := filepath.Join(baseDir, cat)
 	ensureDir(dir)
 	return dir
@@ -249,30 +238,80 @@ func ensureDir(dir string) bool {
 	return true
 }
 
+func defaultSettings() settings {
+	return settings{
+		DownloadDir: defaultDownloadDir(), Connections: 16, MaxConcurrent: 3,
+		Categories: true, Notifications: true, NotificationSound: true,
+		DuplicateBehavior: "ask", DefenderScan: true,
+		ScheduleStart: "00:00", ScheduleStop: "23:59",
+		BrowserExtensions: map[string]bool{},
+	}
+}
+
 func loadSettings() {
-	cfg = settings{DownloadDir: defaultDownloadDir(), Connections: 16, MaxConcurrent: 3, Categories: true}
+	cfg = defaultSettings()
 	if raw, err := os.ReadFile(configPath); err == nil {
 		// Pointer bools tell "not in the file yet" (older config)
 		// apart from an explicit false, so new defaults apply on
 		// upgrade instead of silently turning features off.
 		var parsed struct {
 			settings
-			Categories *bool `json:"categories"`
+			Categories        *bool `json:"categories"`
+			Notifications     *bool `json:"notifications"`
+			NotificationSound *bool `json:"notificationSound"`
+			DefenderScan      *bool `json:"defenderScan"`
 		}
 		if json.Unmarshal(raw, &parsed) == nil {
-			if strings.TrimSpace(parsed.DownloadDir) != "" {
-				cfg.DownloadDir = parsed.DownloadDir
+			p := parsed.settings
+			if strings.TrimSpace(p.DownloadDir) != "" {
+				cfg.DownloadDir = p.DownloadDir
 			}
-			if parsed.Connections != 0 {
-				cfg.Connections = clampConnections(parsed.Connections)
+			if p.Connections != 0 {
+				cfg.Connections = clampConnections(p.Connections)
 			}
-			if parsed.MaxConcurrent != 0 {
-				cfg.MaxConcurrent = clampConcurrent(parsed.MaxConcurrent)
+			if p.MaxConcurrent != 0 {
+				cfg.MaxConcurrent = clampConcurrent(p.MaxConcurrent)
 			}
+			cfg.FoldersBySite = p.FoldersBySite
+			cfg.Autostart = p.Autostart
+			cfg.ClipboardMonitor = p.ClipboardMonitor
+			cfg.ChecksumOnComplete = p.ChecksumOnComplete
+			cfg.ScheduleEnabled = p.ScheduleEnabled
+			cfg.ShutdownWhenDone = p.ShutdownWhenDone
+			cfg.CertTrustDeclined = p.CertTrustDeclined
 			if parsed.Categories != nil {
 				cfg.Categories = *parsed.Categories
 			}
+			if parsed.Notifications != nil {
+				cfg.Notifications = *parsed.Notifications
+			}
+			if parsed.NotificationSound != nil {
+				cfg.NotificationSound = *parsed.NotificationSound
+			}
+			if parsed.DefenderScan != nil {
+				cfg.DefenderScan = *parsed.DefenderScan
+			}
+			if p.BrowserExtensions != nil {
+				cfg.BrowserExtensions = p.BrowserExtensions
+			}
+			cfg.DefaultVideoQuality = clampVideoQuality(p.DefaultVideoQuality)
+			if b := normalizeDuplicateBehavior(p.DuplicateBehavior); b != "" {
+				cfg.DuplicateBehavior = b
+			}
+			if validClock(p.ScheduleStart) {
+				cfg.ScheduleStart = p.ScheduleStart
+			}
+			if validClock(p.ScheduleStop) {
+				cfg.ScheduleStop = p.ScheduleStop
+			}
+			cfg.ScheduleDays = sanitizeScheduleDays(p.ScheduleDays)
+			cfg.PairedExtensionIDs = sanitizePairedIDs(p.PairedExtensionIDs)
 		}
+	}
+	// The Run entry is the truth for autostart on Windows; keep the
+	// stored preference in sync so settings/API never disagree.
+	if autostartEnabled() {
+		cfg.Autostart = true
 	}
 	ensureDir(cfg.DownloadDir)
 	saveSettings()
@@ -286,7 +325,25 @@ func saveSettings() {
 func getSettings() settings {
 	mu.Lock()
 	defer mu.Unlock()
-	return cfg
+	out := cfg
+	if cfg.BrowserExtensions != nil {
+		out.BrowserExtensions = make(map[string]bool, len(cfg.BrowserExtensions))
+		for k, v := range cfg.BrowserExtensions {
+			out.BrowserExtensions[k] = v
+		}
+	}
+	out.ScheduleDays = append([]int(nil), cfg.ScheduleDays...)
+	out.PairedExtensionIDs = append([]string(nil), cfg.PairedExtensionIDs...)
+	return out
+}
+
+// updateSettings mutates cfg under lock and persists it.
+func updateSettings(fn func(*settings)) settings {
+	mu.Lock()
+	fn(&cfg)
+	saveSettings()
+	mu.Unlock()
+	return getSettings()
 }
 
 func makeSecret() string {
@@ -482,14 +539,18 @@ func main() {
 		}
 	}
 
-	ensureExtensionAllowlist()
 	refreshAutostartPath()
 	loadSettings()
+	ensureExtensionAllowlist()
 	loadHostConns()
 	loadDirectJobs()
+	loadHistory()
+	loadChecksums()
 	startAria2()
 	startRangeRetryWatcher()
 	startCompletionWatcher()
+	startSchedulerWatcher()
+	startClipboardWatcher()
 	startEngineAutoUpdate()
 
 	srv := &http.Server{

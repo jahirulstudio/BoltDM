@@ -548,6 +548,21 @@ func isRetryableRangeFailure(msg string) bool {
 		strings.Contains(msg, "Range Not Satisfiable")
 }
 
+// isNoURIError covers aria2 giving up on a link entirely (#7, seen
+// on image CDN links): "No URI available" after its internal tries,
+// or an aborted download with no usable URI. These retry through
+// the ladder and end on the direct engine, which trusts bytes.
+func isNoURIError(msg string) bool {
+	lower := strings.ToLower(msg)
+	return strings.Contains(lower, "no uri available") ||
+		strings.Contains(lower, "no uri") ||
+		strings.Contains(lower, "download aborted")
+}
+
+func isRetryableDownloadFailure(msg string) bool {
+	return isRetryableRangeFailure(msg) || isNoURIError(msg)
+}
+
 // retryDownload re-adds an errored download. Range errors walk a ladder
 // (4 connections -> 1 connection -> fresh 1 connection); other errors
 // re-add once with the original options. Returns the new gid.
@@ -581,8 +596,23 @@ func retryDownload(gid string) (string, error) {
 	// aria2 sometimes replaces the range error with "No URI
 	// available" after its own internal retries run out, so remember
 	// that this download hit a range error earlier.
-	if isRangeError(lastErrorFor(gid)) {
+	lastErr := lastErrorFor(gid)
+	if isRangeError(lastErr) {
 		info.sawRangeError = true
+	}
+	if isNoURIError(lastErr) && info.retries >= 1 {
+		// Second no-URI failure: aria2 will not take this link.
+		// The direct engine usually can (fresh headers, one stream).
+		_, _ = rpc("aria2.remove", gid)
+		_, _ = rpc("aria2.removeDownloadResult", gid)
+		newGid := startDirectDownload(info)
+		info.retries++
+		addInfoMu.Lock()
+		addInfoByGid[newGid] = info
+		gidAliases[gid] = newGid
+		addInfoMu.Unlock()
+		log.Printf("download %s moved to direct fallback as %s after no-URI error (retry #%d)", gid, newGid, info.retries)
+		return newGid, nil
 	}
 	if info.sawRangeError {
 		switch info.retries {
@@ -662,6 +692,7 @@ func lastErrorFor(gid string) string {
 // a flaky CDN never leaves the user staring at a failed popup.
 func startRangeRetryWatcher() {
 	stallSince := map[string]time.Time{}
+	stallBytes := map[string]int64{}
 	go func() {
 		ticker := time.NewTicker(3 * time.Second)
 		defer ticker.Stop()
@@ -678,7 +709,11 @@ func startRangeRetryWatcher() {
 				// speed for two minutes is a dead connection, not
 				// a slow one. Restart it through the ladder.
 				if d.Status == "active" {
-					if d.DownloadSpeed > 0 || d.CompletedLength >= d.TotalLength && d.TotalLength > 0 {
+					// Progress means bytes moved, not a nonzero
+					// speed readout: a trickling dead connection
+					// can report speed while completing nothing.
+					if d.CompletedLength > stallBytes[d.GID] || d.CompletedLength >= d.TotalLength && d.TotalLength > 0 {
+						stallBytes[d.GID] = d.CompletedLength
 						delete(stallSince, d.GID)
 						continue
 					}
@@ -692,17 +727,23 @@ func startRangeRetryWatcher() {
 					}
 					delete(stallSince, d.GID)
 					addInfoMu.Lock()
+					retries := 0
 					if info := addInfoByGid[d.GID]; info != nil {
 						info.sawRangeError = true
+						retries = info.retries
 					}
 					addInfoMu.Unlock()
-					log.Printf("download %s stalled at zero speed for 2m; restarting", d.GID)
+					if retries >= 4 {
+						continue // ladder exhausted; leave it for the user
+					}
+					log.Printf("download %s stalled with no progress for 2m; restarting", d.GID)
 					if _, err := retryDownload(d.GID); err != nil {
 						log.Printf("stall restart for %s failed: %v", d.GID, err)
 					}
 					continue
 				}
 				delete(stallSince, d.GID)
+				delete(stallBytes, d.GID)
 				if d.Status != "error" {
 					continue
 				}
@@ -713,13 +754,13 @@ func startRangeRetryWatcher() {
 				if info != nil {
 					retries = info.retries
 					sawRange = info.sawRangeError
-					if isRetryableRangeFailure(d.ErrorMessage) {
+					if isRetryableDownloadFailure(d.ErrorMessage) {
 						info.sawRangeError = true
 						sawRange = true
 					}
 				}
 				addInfoMu.Unlock()
-				if !isRetryableRangeFailure(d.ErrorMessage) && !sawRange {
+				if !isRetryableDownloadFailure(d.ErrorMessage) && !sawRange {
 					continue
 				}
 				if retries >= 4 {

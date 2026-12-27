@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	_ "embed"
 	"fmt"
 	"log"
@@ -12,6 +13,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unsafe"
@@ -60,21 +62,77 @@ func aria2Binary() (string, error)  { return extractTool("aria2c.exe", aria2ExeB
 func ytdlpBinary() (string, error)  { return extractTool("yt-dlp.exe", ytdlpExeBytes, false) }
 func ffmpegBinary() (string, error) { return extractTool("ffmpeg.exe", ffmpegExeBytes, true) }
 
-func findBrowserApp() (string, []string) {
-	candidates := []string{
-		`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`,
-		`C:\Program Files\Microsoft\Edge\Application\msedge.exe`,
-		`C:\Program Files\Google\Chrome\Application\chrome.exe`,
-		`C:\Program Files (x86)\Google\Chrome\Application\chrome.exe`,
-	}
+// chromiumBrowsers lists app-mode capable browsers in preference
+// order: Edge ships with Windows, then Chrome, then the rest.
+var chromiumBrowsers = []struct {
+	name string
+	exe  string
+	dirs []string
+}{
+	{"edge", "msedge.exe", []string{`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`, `C:\Program Files\Microsoft\Edge\Application\msedge.exe`}},
+	{"chrome", "chrome.exe", []string{`C:\Program Files\Google\Chrome\Application\chrome.exe`, `C:\Program Files (x86)\Google\Chrome\Application\chrome.exe`}},
+	{"brave", "brave.exe", []string{`C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe`, `C:\Program Files (x86)\BraveSoftware\Brave-Browser\Application\brave.exe`}},
+	{"vivaldi", "vivaldi.exe", []string{`C:\Program Files\Vivaldi\Application\vivaldi.exe`, `C:\Program Files (x86)\Vivaldi\Application\vivaldi.exe`}},
+	{"opera", "opera.exe", []string{`C:\Program Files\Opera\opera.exe`, `C:\Program Files (x86)\Opera\opera.exe`}},
+}
+
+// browserExePath finds a browser via known folders, per-user install
+// folders and the App Paths registry (covers custom install dirs).
+func browserExePath(exe string, dirs []string) string {
+	candidates := append([]string{}, dirs...)
 	if local := os.Getenv("LOCALAPPDATA"); local != "" {
-		candidates = append(candidates, filepath.Join(local, `Google\Chrome\Application\chrome.exe`))
+		switch exe {
+		case "chrome.exe":
+			candidates = append(candidates, filepath.Join(local, `Google\Chrome\Application\chrome.exe`))
+		case "brave.exe":
+			candidates = append(candidates, filepath.Join(local, `BraveSoftware\Brave-Browser\Application\brave.exe`))
+		case "vivaldi.exe":
+			candidates = append(candidates, filepath.Join(local, `Vivaldi\Application\vivaldi.exe`))
+		case "opera.exe":
+			candidates = append(candidates, filepath.Join(local, `Programs\Opera\opera.exe`))
+		case "msedge.exe":
+			candidates = append(candidates, filepath.Join(local, `Microsoft\Edge\Application\msedge.exe`))
+		}
 	}
 	for _, c := range candidates {
 		if _, err := os.Stat(c); err == nil {
-			// --app gives a clean standalone window: closing it does not
-			// stop the tray app or any download.
-			return c, []string{"--app=" + uiURL, "--window-size=980,780"}
+			return c
+		}
+	}
+	for _, root := range []registry.Key{registry.LOCAL_MACHINE, registry.CURRENT_USER} {
+		k, err := registry.OpenKey(root, `Software\Microsoft\Windows\CurrentVersion\App Paths\`+exe, registry.QUERY_VALUE)
+		if err != nil {
+			continue
+		}
+		v, _, err := k.GetStringValue("")
+		k.Close()
+		if err == nil && v != "" {
+			if _, err := os.Stat(v); err == nil {
+				return v
+			}
+		}
+	}
+	return ""
+}
+
+// findBrowserApp returns a Chromium browser plus app-mode args for
+// the dedicated BoltDM window (#13): its own profile folder (so it
+// never merges into the user's browsing session or steals their
+// tabs), a fixed size, no first-run prompts. Closing the window
+// never stops the tray app or any download.
+func findBrowserApp() (string, []string) {
+	for _, b := range chromiumBrowsers {
+		if exe := browserExePath(b.exe, b.dirs); exe != "" {
+			profile := filepath.Join(dataDir, "app-profile")
+			_ = os.MkdirAll(profile, 0o755)
+			return exe, []string{
+				"--app=" + uiURL,
+				"--user-data-dir=" + profile,
+				"--window-size=980,780",
+				"--no-first-run",
+				"--no-default-browser-check",
+				"--disable-extensions",
+			}
 		}
 	}
 	return "", nil
@@ -84,12 +142,13 @@ func openUI() {
 	if browser, args := findBrowserApp(); browser != "" {
 		cmd := exec.Command(browser, args...)
 		hideConsole(cmd)
-		err := cmd.Start()
-		if err == nil {
+		if err := cmd.Start(); err == nil {
 			return
+		} else {
+			log.Printf("browser app window failed, falling back: %v", err)
 		}
-		log.Printf("browser app window failed, falling back: %v", err)
 	}
+	// No Chromium browser found: default-browser tab fallback.
 	cmd := exec.Command("rundll32", "url.dll,FileProtocolHandler", uiURL)
 	hideConsole(cmd)
 	_ = cmd.Start()
@@ -141,21 +200,35 @@ var (
 
 const swShowNormal = 1
 
-// shellOpen opens a file or folder with the shell's "open" verb and a
-// normal visible window. Explorer is a GUI process: launching it with
-// HideWindow (SW_HIDE) can leave the folder window hidden, which is
-// why tray "Open Log Folder" appeared to do nothing.
+// shellOpen opens a file or folder with the shell's "open" verb and
+// a normal visible window (#6). COM is initialised on a locked OS
+// thread (ShellExecute can fail or silently no-op without it when
+// called from a Go HTTP goroutine), and the result code is checked:
+// <=32 is an error, with 31 meaning "no app associated".
 func shellOpen(path string) error {
+	return shellExecuteVerb(path, "open")
+}
+
+func shellExecuteVerb(path, verb string) error {
 	path = filepath.Clean(path)
-	verb, _ := syscall.UTF16PtrFromString("open")
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	hrInit, _, _ := procCoInitializeEx.Call(0, 0x2) // COINIT_APARTMENTTHREADED
+	if hrInit == 0 || hrInit == 1 {
+		defer procCoUninitialize.Call()
+	}
+	var verbPtr *uint16
+	if verb != "" {
+		verbPtr, _ = syscall.UTF16PtrFromString(verb)
+	}
 	p, err := syscall.UTF16PtrFromString(path)
 	if err != nil {
 		return err
 	}
 	dir, _ := syscall.UTF16PtrFromString(filepath.Dir(path))
-	r, _, _ := procShellExecuteW.Call(0, uintptr(unsafe.Pointer(verb)), uintptr(unsafe.Pointer(p)), 0, uintptr(unsafe.Pointer(dir)), swShowNormal)
+	r, _, _ := procShellExecuteW.Call(0, uintptr(unsafe.Pointer(verbPtr)), uintptr(unsafe.Pointer(p)), 0, uintptr(unsafe.Pointer(dir)), swShowNormal)
 	if r <= 32 {
-		return fmt.Errorf("ShellExecute failed for %s (code %d)", path, r)
+		return fmt.Errorf("ShellExecute %q failed for %s (code %d)", verb, path, r)
 	}
 	return nil
 }
@@ -225,11 +298,28 @@ func findExplorerWindow() uintptr {
 	return found
 }
 
-// openFilePath opens a downloaded file with its default app, IDM-style.
+// openFilePath opens a downloaded file directly with its default
+// app, IDM-style (#6) — never via Explorer. Fallbacks, in order:
+// "open" verb, default verb, then the Windows Open-With picker when
+// no app is associated with the extension.
 func openFilePath(path string) error {
-	if err := shellOpen(path); err != nil {
-		log.Printf("open file failed: %v", err)
-		return err
+	path = filepath.Clean(path)
+	if st, err := os.Stat(path); err != nil || st.IsDir() {
+		return fmt.Errorf("file not found on disk: %s", path)
+	}
+	if err := shellExecuteVerb(path, "open"); err == nil {
+		return nil
+	} else {
+		log.Printf("open file %s: %v; trying default verb", path, err)
+	}
+	if err := shellExecuteVerb(path, ""); err == nil {
+		return nil
+	} else {
+		log.Printf("open file %s default verb: %v; trying Open-With picker", path, err)
+	}
+	cmd := exec.Command("rundll32", "shell32.dll,OpenAs_RunDLL", path)
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("could not open %s: %w", path, err)
 	}
 	return nil
 }
@@ -406,41 +496,285 @@ func logMOTWHint() {
 	}
 }
 
-// ensureExtensionAllowlist keeps Chrome from disabling the off-store
-// extension (item 28): Chrome disables registry-installed CRX
-// extensions unless the ID is in ExtensionInstallAllowlist. The
-// installer writes it; the app self-heals it at startup so zip
-// installs and policy cleanups recover on their own.
+// Extension policy for every Chromium browser (#10/#4): Chrome,
+// Edge, Brave, Vivaldi, Opera, Chromium and Arc all honour
+// ExtensionInstallAllowlist under their own Policies key, and
+// without it they disable the off-store BoltDM extension. The
+// installer writes Chrome's; the app self-heals all detected
+// browsers at startup and whenever the per-browser toggles change,
+// writing HKCU always and HKLM where the process is allowed
+// (admin installs). A toggle set to false removes our HKCU entry.
+
+type browserPolicy struct {
+	name    string
+	policy  string // Policies subkey
+	exe     string
+	dirs    []string
+	vendorK string // vendor registry key proving presence
+}
+
+var browserPolicies = []browserPolicy{
+	{"chrome", `Software\Policies\Google\Chrome`, "chrome.exe",
+		[]string{`C:\Program Files\Google\Chrome\Application\chrome.exe`, `C:\Program Files (x86)\Google\Chrome\Application\chrome.exe`}, `Software\Google\Chrome`},
+	{"edge", `Software\Policies\Microsoft\Edge`, "msedge.exe",
+		[]string{`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`, `C:\Program Files\Microsoft\Edge\Application\msedge.exe`}, `Software\Microsoft\Edge`},
+	{"brave", `Software\Policies\BraveSoftware\Brave`, "brave.exe",
+		[]string{`C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe`, `C:\Program Files (x86)\BraveSoftware\Brave-Browser\Application\brave.exe`}, `Software\BraveSoftware\Brave-Browser`},
+	{"vivaldi", `Software\Policies\Vivaldi`, "vivaldi.exe",
+		[]string{`C:\Program Files\Vivaldi\Application\vivaldi.exe`, `C:\Program Files (x86)\Vivaldi\Application\vivaldi.exe`}, `Software\Vivaldi`},
+	{"opera", `Software\Policies\Opera Software\Opera`, "opera.exe",
+		[]string{`C:\Program Files\Opera\opera.exe`, `C:\Program Files (x86)\Opera\opera.exe`}, `Software\Opera Software`},
+	{"chromium", `Software\Policies\Chromium`, "chromium.exe",
+		[]string{`C:\Program Files\Chromium\Application\chrome.exe`}, `Software\Chromium`},
+	{"arc", `Software\Policies\Arc`, "Arc.exe", nil, `Software\Arc`},
+}
+
 const allowlistKeyPath = `Software\Policies\Google\Chrome\ExtensionInstallAllowlist`
 
-func ensureExtensionAllowlist() {
-	key, _, err := registry.CreateKey(registry.CURRENT_USER, allowlistKeyPath, registry.QUERY_VALUE|registry.SET_VALUE)
+var (
+	policyMu       sync.Mutex
+	policyStatuses []browserPolicyStatus
+)
+
+func browserDetected(b browserPolicy) bool {
+	if b.exe != "" && browserExePath(b.exe, b.dirs) != "" {
+		return true
+	}
+	if b.vendorK != "" {
+		for _, root := range []registry.Key{registry.CURRENT_USER, registry.LOCAL_MACHINE} {
+			if k, err := registry.OpenKey(root, b.vendorK, registry.QUERY_VALUE); err == nil {
+				k.Close()
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// allowlistHas reports whether our id is already in one hive's list.
+func allowlistHas(root registry.Key, policy string) bool {
+	key, err := registry.OpenKey(root, policy+`\ExtensionInstallAllowlist`, registry.QUERY_VALUE)
 	if err != nil {
-		log.Printf("extension allowlist: %v", err)
-		return
+		return false
 	}
 	defer key.Close()
 	names, err := key.ReadValueNames(0)
 	if err != nil {
-		log.Printf("extension allowlist read: %v", err)
-		return
+		return false
+	}
+	for _, name := range names {
+		if v, _, err := key.GetStringValue(name); err == nil && v == extensionID {
+			return true
+		}
+	}
+	return false
+}
+
+func allowlistWrite(root registry.Key, policy string) error {
+	key, _, err := registry.CreateKey(root, policy+`\ExtensionInstallAllowlist`, registry.QUERY_VALUE|registry.SET_VALUE)
+	if err != nil {
+		return err
+	}
+	defer key.Close()
+	names, err := key.ReadValueNames(0)
+	if err != nil {
+		return err
 	}
 	used := map[string]bool{}
 	for _, name := range names {
 		used[name] = true
 		if v, _, err := key.GetStringValue(name); err == nil && v == extensionID {
-			return
+			return nil
 		}
 	}
 	for i := 1; ; i++ {
 		slot := strconv.Itoa(i)
 		if !used[slot] {
-			if err := key.SetStringValue(slot, extensionID); err != nil {
-				log.Printf("extension allowlist write: %v", err)
-			} else {
-				log.Printf("extension allowlist entry written (slot %s)", slot)
-			}
-			return
+			return key.SetStringValue(slot, extensionID)
 		}
 	}
+}
+
+func allowlistRemove(root registry.Key, policy string) {
+	key, err := registry.OpenKey(root, policy+`\ExtensionInstallAllowlist`, registry.QUERY_VALUE|registry.SET_VALUE)
+	if err != nil {
+		return
+	}
+	defer key.Close()
+	names, _ := key.ReadValueNames(0)
+	for _, name := range names {
+		if v, _, err := key.GetStringValue(name); err == nil && v == extensionID {
+			_ = key.DeleteValue(name)
+		}
+	}
+}
+
+func ensureExtensionAllowlist() {
+	s := getSettings()
+	var statuses []browserPolicyStatus
+	for _, b := range browserPolicies {
+		detected := browserDetected(b)
+		enabled := true
+		if v, ok := s.BrowserExtensions[b.name]; ok {
+			enabled = v
+		}
+		st := browserPolicyStatus{Name: b.name, Key: b.policy, Detected: detected, Enabled: enabled}
+		// Explicitly enabled in settings counts as intent even if
+		// detection missed a portable install.
+		_, explicitlySet := s.BrowserExtensions[b.name]
+		if enabled && (detected || explicitlySet) {
+			if err := allowlistWrite(registry.CURRENT_USER, b.policy); err != nil {
+				st.Error = err.Error()
+				log.Printf("extension allowlist %s HKCU: %v", b.name, err)
+			}
+			// HKLM is best-effort: standard users cannot write it,
+			// and HKCU policy is honoured by all these browsers.
+			_ = allowlistWrite(registry.LOCAL_MACHINE, b.policy)
+		}
+		if !enabled {
+			allowlistRemove(registry.CURRENT_USER, b.policy)
+		}
+		st.HKCU = allowlistHas(registry.CURRENT_USER, b.policy)
+		st.HKLM = allowlistHas(registry.LOCAL_MACHINE, b.policy)
+		statuses = append(statuses, st)
+	}
+	policyMu.Lock()
+	policyStatuses = statuses
+	policyMu.Unlock()
+}
+
+func browserPolicyStatuses() []browserPolicyStatus {
+	policyMu.Lock()
+	defer policyMu.Unlock()
+	if policyStatuses == nil {
+		return []browserPolicyStatus{}
+	}
+	return append([]browserPolicyStatus(nil), policyStatuses...)
+}
+
+// ------------------------------------------------------------ clipboard
+
+var (
+	procGetClipboardSequenceNumber = user32DLL.NewProc("GetClipboardSequenceNumber")
+	procOpenClipboard              = user32DLL.NewProc("OpenClipboard")
+	procCloseClipboard             = user32DLL.NewProc("CloseClipboard")
+	procGetClipboardData           = user32DLL.NewProc("GetClipboardData")
+	procGlobalLock                 = syscall.NewLazyDLL("kernel32.dll").NewProc("GlobalLock")
+	procGlobalSize                 = syscall.NewLazyDLL("kernel32.dll").NewProc("GlobalSize")
+	procRtlMoveMemory              = syscall.NewLazyDLL("kernel32.dll").NewProc("RtlMoveMemory")
+	procGlobalUnlock               = syscall.NewLazyDLL("kernel32.dll").NewProc("GlobalUnlock")
+	procMessageBeep                = user32DLL.NewProc("MessageBeep")
+)
+
+// readClipboardText returns CF_UNICODETEXT plus the clipboard
+// sequence number, so the watcher only parses on real changes.
+func readClipboardText() (string, uint32, bool) {
+	seq, _, _ := procGetClipboardSequenceNumber.Call()
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if r, _, _ := procOpenClipboard.Call(0); r == 0 {
+		return "", uint32(seq), false
+	}
+	defer procCloseClipboard.Call()
+	const cfUnicodeText = 13
+	handle, _, _ := procGetClipboardData.Call(cfUnicodeText)
+	if handle == 0 {
+		return "", uint32(seq), true // clipboard holds non-text
+	}
+	ptr, _, _ := procGlobalLock.Call(handle)
+	if ptr == 0 {
+		return "", uint32(seq), false
+	}
+	defer procGlobalUnlock.Call(handle)
+	// Copy up to 128KB of UTF-16 into a Go buffer (RtlMoveMemory
+	// keeps the foreign pointer as uintptr, no unsafe conversion).
+	size, _, _ := procGlobalSize.Call(handle)
+	if size == 0 {
+		return "", uint32(seq), true
+	}
+	if size > 128*1024 {
+		size = 128 * 1024
+	}
+	buf := make([]byte, size)
+	procRtlMoveMemory.Call(uintptr(unsafe.Pointer(&buf[0])), ptr, size)
+	var units []uint16
+	for i := 0; i+1 < len(buf); i += 2 {
+		u := uint16(buf[i]) | uint16(buf[i+1])<<8
+		if u == 0 {
+			break
+		}
+		units = append(units, u)
+	}
+	return syscall.UTF16ToString(units), uint32(seq), true
+}
+
+func playNotificationSound() {
+	procMessageBeep.Call(0x40) // MB_ICONINFORMATION
+}
+
+// -------------------------------------------------------------- defender
+
+// scanWithDefender runs MpCmdRun custom scan on one file (#20).
+// Exit 0 = clean, 2 = threat found. No remediation switch is passed,
+// so Defender's own configured action applies to threats.
+func scanWithDefender(path string) (string, string) {
+	candidates := []string{
+		`C:\Program Files\Windows Defender\MpCmdRun.exe`,
+	}
+	if platform := `C:\Program Files\Windows Defender\Platform`; true {
+		if entries, err := os.ReadDir(platform); err == nil {
+			// Newest platform folder last alphabetically.
+			for i := len(entries) - 1; i >= 0; i-- {
+				if entries[i].IsDir() {
+					candidates = append([]string{filepath.Join(platform, entries[i].Name(), "MpCmdRun.exe")}, candidates...)
+					break
+				}
+			}
+		}
+	}
+	var exe string
+	for _, c := range candidates {
+		if _, err := os.Stat(c); err == nil {
+			exe = c
+			break
+		}
+	}
+	if exe == "" {
+		return "unsupported", "Windows Defender command-line scanner not found"
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, exe, "-Scan", "-ScanType", "3", "-File", path)
+	hideConsole(cmd)
+	out, err := cmd.CombinedOutput()
+	detail := strings.TrimSpace(string(out))
+	if len(detail) > 500 {
+		detail = detail[len(detail)-500:]
+	}
+	if err == nil {
+		return "clean", detail
+	}
+	if exitErr, ok := err.(*exec.ExitError); ok && exitErr.ExitCode() == 2 {
+		return "threat", detail
+	}
+	if ctx.Err() != nil {
+		return "error", "scan timed out"
+	}
+	return "error", detail
+}
+
+// -------------------------------------------------------------- shutdown
+
+func shutdownSystemWhenDone() {
+	cmd := exec.Command("shutdown.exe", "/s", "/t", "60", "/c", "BoltDM: downloads finished. Save your work.")
+	hideConsole(cmd)
+	if err := cmd.Start(); err != nil {
+		log.Printf("shutdown-when-done failed: %v", err)
+	}
+}
+
+func cancelSystemShutdown() {
+	cmd := exec.Command("shutdown.exe", "/a")
+	hideConsole(cmd)
+	_ = cmd.Run()
 }

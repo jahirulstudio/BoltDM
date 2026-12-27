@@ -200,3 +200,15 @@ Jahirul gave the build go at 23:44 ("ok start now") before v2.1.16 retest feedba
 ## v2.1.20 shipped 23 Dec 2026 (security hardening)
 - Session API token, exact extension origin, SSRF guard, redirect header strip, server timeouts. Setup sha256 ec8ee472...f0f9 Drive 1-Mqi-nNskne06KkUJnoLIS85yNp6SZZS; zip 50020a15...7489 Drive 1Y4CcGeN3vBTK2CPviWi-uCL8_ADut2CF. Extension 0.4.7.
 - GitHub access: gh CLI logged in as jahirulstudio on this VM (device-code approval by user, 23 Dec 2026). Repo: jahirulstudio/BoltDM (private). If login is ever lost, run: gh auth login --hostname github.com --git-protocol https --web, give user the one-time code + https://github.com/login/device, wait for his approval, then gh auth setup-git.
+- Terminology (user, 23 Dec 2026): say "hotfix", never "emergency fix".
+
+## Rust note (25 Dec 2026)
+Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without his approval. Code is fairly stable now; if Rust ever, likely after stable 3.0 release. Muse to raise it proactively only when Rust trend is clearly strong and a version is being planned. Estimate given: full rewrite 1.5–2.5M tokens, 2–4 weeks incl. test/bugfix.
+## Feature list
+- #12 Social media video download button/popup beside video (FB/IG), download goes direct to BoltDM (Mainul, 27 Dec 2026)
+
+## v2.3.0 shipped 27 Dec 2026
+- All 28 open issues (#1-4, #6-29) implemented in one batch on Jahirul's go. Extension 0.5.0.
+- Setup 58,349,992 B sha256 231c2338e9a45b512cd313b75789191ff622c67a414ad0d8ec4ccfa4e2efdb1d Drive id 1MwvDifv5H8Odx_WmZlgFejmLV9iKxV7U.
+- Zip 70,334,002 B sha256 8959f7254e520b41295bf22db28ed6092575446b54c9e797ae66a47488ffec93 Drive id 1yvsCWrGy0CzOS0y6CeFQVzJxBnBgkDyr.
+- Gaps: Buy Me a Coffee account/link to confirm; Opera/Arc registry paths unverified; HKLM policy needs elevation; no live Windows/Chrome/Brave/FB/IG test yet (his PC test next); update check needs public GitHub release.

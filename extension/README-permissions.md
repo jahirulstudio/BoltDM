@@ -1,16 +1,19 @@
-# Jahirul DM — permission justification
+# BoltDM extension — permission justification (v0.5.0)
 
 This extension is a personal prototype. It talks only to the local companion
 app at `http://127.0.0.1:16800`. Every permission below exists for one concrete
-job in `background.js`; there are no content scripts and no remote servers.
+job; there are no remote servers. No new permissions were added in v0.5.0.
 
 ## `permissions`
 
 - **`downloads`** — The core feature. The extension listens to
-  `chrome.downloads.onCreated`, cancels and erases a browser download once the
-  local app accepts it, and re-triggers it with `chrome.downloads.download`
-  if the handoff fails so nothing is lost. Also used for the context-menu
-  fallback when the app is offline.
+  `chrome.downloads.onCreated` and checks app health BEFORE cancelling
+  (fresh cache or one 700ms-capped probe). If the app is offline the
+  browser download is left completely untouched — Chrome keeps it, and
+  nothing is queued unless the user clicks "Queue for BoltDM" on a
+  notification. Only when the app is online is the browser copy
+  cancelled/erased and handed off; a failed handoff re-triggers the
+  download in Chrome so nothing is lost.
 - **`cookies`** — Many downloads sit behind a login or a signed session. The
   extension reads cookies for the exact download URL with
   `chrome.cookies.getAll({ url })` and passes them to the local app so aria2
@@ -23,12 +26,13 @@ job in `background.js`; there are no content scripts and no remote servers.
   with the `requestHeaders` extraInfoSpec records the `Referer` of outgoing
   requests so a handed-off download can replay with the same referer. The
   extension never blocks, redirects, or modifies a request.
-- **`storage`** — Stores the "Intercept downloads" toggle (`interceptEnabled`,
-  default on) and the timestamp of the last offline notification so the
-  offline warning shows at most once every 5 minutes.
-- **`notifications`** — Tells the user when the local app is offline (downloads
-  fall back to Chrome) and when a handoff failed after a cancel (the download
-  was re-started in Chrome). No other notifications are shown.
+- **`storage`** — Stores extension preferences (intercept toggle,
+  skip-confirm, default video quality, duplicate behaviour, notifications
+  on/off, copied-link prompt on/off), pending popup requests, explicitly
+  queued downloads, and the offline-notification throttle timestamp.
+- **`notifications`** — Download complete (Open File / Open Folder),
+  offline/queue offers, and handoff failures. All can be turned off in
+  the toolbar popup.
 - **`alarms`** — Wakes the MV3 service worker periodically to refresh the
   toolbar badge with the active-download count from `/api/status`. Chrome
   enforces a minimum alarm period, so a 5-second interval in the worker does
@@ -62,3 +66,18 @@ job in `background.js`; there are no content scripts and no remote servers.
   `http://127.0.0.1:16800`.
 - `blob:` and `data:` downloads are never intercepted, because they exist
   only inside the browser and the local app cannot fetch them.
+
+## v0.5.0 notes
+
+- **No `clipboardRead` permission.** The optional copied-link prompt
+  (off by default) listens for the page `copy` event and reads only the
+  text the user just copied; the clipboard is never read directly.
+- **Exact-origin identification.** Every API call to the local app
+  carries `X-BoltDM-Extension-Id: <chrome.runtime.id>` (plus the
+  extension version), so the app can allowlist this exact extension
+  instead of any `chrome-extension://` origin. Server-side CORS
+  `Access-Control-Allow-Headers` must include these headers.
+- **Settings.** The toolbar popup shows extension preferences (stored
+  locally, work offline) and, when the app is reachable, read-only app
+  settings from `GET /api/settings` (save folder, connections,
+  concurrent downloads). Changing app settings stays in the manager.

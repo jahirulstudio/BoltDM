@@ -67,7 +67,7 @@ func directRequest(ctx context.Context, job *directJob, rangeHeader string) (*ht
 
 // tryParallelDirect takes over the download when parallel segments
 // apply. Returns false when the caller should run the single stream.
-func tryParallelDirect(ctx context.Context, job *directJob, path string) bool {
+func tryParallelDirect(ctx context.Context, job *directJob, path string) (bool, string) {
 	var meta *segMeta
 	if data, err := os.ReadFile(segMetaPath(path)); err == nil {
 		var m segMeta
@@ -78,20 +78,20 @@ func tryParallelDirect(ctx context.Context, job *directJob, path string) bool {
 	if meta == nil {
 		// Existing single-stream partial: keep resuming it as-is.
 		if st, err := os.Stat(path); err == nil && st.Size() > 0 {
-			return false
+			return false, ""
 		}
 		resp, err := directRequest(ctx, job, "bytes=0-0")
 		if err != nil {
-			return false
+			return false, ""
 		}
 		io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<20))
 		resp.Body.Close()
 		if resp.StatusCode != http.StatusPartialContent {
-			return false
+			return false, ""
 		}
 		var start, end, total int64
 		if _, err := fmt.Sscanf(resp.Header.Get("Content-Range"), "bytes %d-%d/%d", &start, &end, &total); err != nil || total < parallelMinSize {
-			return false
+			return false, ""
 		}
 		meta = &segMeta{
 			Total:   total,
@@ -101,16 +101,15 @@ func tryParallelDirect(ctx context.Context, job *directJob, path string) bool {
 		ensureDir(job.Dir)
 		data, _ := json.Marshal(meta)
 		if err := os.WriteFile(segMetaPath(path), data, 0o644); err != nil {
-			return false
+			return false, ""
 		}
 		_ = os.WriteFile(path+".jdm-part", []byte(job.URL), 0o644)
 		log.Printf("direct fallback d-%s: parallel %d segments, %d bytes", job.ID, meta.Count, meta.Total)
 	}
-	runParallelSegments(ctx, job, path, meta)
-	return true
+	return true, runParallelSegments(ctx, job, path, meta)
 }
 
-func runParallelSegments(ctx context.Context, job *directJob, path string, meta *segMeta) {
+func runParallelSegments(ctx context.Context, job *directJob, path string, meta *segMeta) string {
 	ensureDir(job.Dir)
 	var downloaded int64
 	for i := 0; i < meta.Count; i++ {
@@ -169,16 +168,23 @@ func runParallelSegments(ctx context.Context, job *directJob, path string, meta 
 
 	if ctx.Err() != nil {
 		directMu.Lock()
-		job.Status = "paused"
+		stalled := job.stalled
+		if !stalled {
+			job.Status = "paused"
+		}
 		job.Speed = 0
 		directMu.Unlock()
+		if stalled {
+			failDirect(job, fmt.Errorf("download stalled: no data for %s", directStallTimeout))
+			return "error"
+		}
 		saveDirectJobs()
-		return
+		return "paused"
 	}
 	for err := range errs {
 		if err != nil {
 			failDirect(job, err)
-			return
+			return "error"
 		}
 	}
 	// Verify every segment is full before merging.
@@ -187,21 +193,23 @@ func runParallelSegments(ctx context.Context, job *directJob, path string, meta 
 		st, err := os.Stat(segPath(path, i))
 		if err != nil || st.Size() != end-start+1 {
 			failDirect(job, fmt.Errorf("segment %d incomplete", i))
-			return
+			return "error"
 		}
 	}
 	if err := mergeSegments(path, meta); err != nil {
 		failDirect(job, err)
-		return
+		return "error"
 	}
 	directMu.Lock()
 	job.Status = "complete"
 	job.Speed = 0
+	job.retries = 0
 	job.Downloaded = meta.Total
 	job.Total = meta.Total
 	directMu.Unlock()
 	saveDirectJobs()
 	log.Printf("direct fallback download d-%s complete (parallel): %s (%d bytes)", job.ID, path, meta.Total)
+	return "complete"
 }
 
 func downloadSegment(ctx context.Context, job *directJob, path string, meta *segMeta, i int) error {
@@ -253,6 +261,7 @@ func downloadSegment(ctx context.Context, job *directJob, path string, meta *seg
 			remaining -= int64(n)
 			directMu.Lock()
 			job.Downloaded += int64(n)
+			job.lastProgress = time.Now()
 			directMu.Unlock()
 		}
 		if readErr == io.EOF {

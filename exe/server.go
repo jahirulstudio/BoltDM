@@ -45,6 +45,25 @@ func routes() http.Handler {
 	mux.HandleFunc("/api/open-file", handleOpenFile)
 	mux.HandleFunc("/api/open-folder", handleOpenFolder)
 	mux.HandleFunc("/api/clear-history", handleClearHistory)
+	// v2.3 backend surface.
+	mux.HandleFunc("/api/health", handleHealth)
+	mux.HandleFunc("/api/about", handleAbout)
+	mux.HandleFunc("/api/stats", handleStats)
+	mux.HandleFunc("/api/history", handleHistory)
+	mux.HandleFunc("/api/downloads/search", handleHistory)
+	mux.HandleFunc("/api/categories", handleCategories)
+	mux.HandleFunc("/api/scheduler", handleScheduler)
+	mux.HandleFunc("/api/update/check", handleUpdateCheck)
+	mux.HandleFunc("/api/checksum", handleChecksum)
+	mux.HandleFunc("/api/defender/scan", handleDefenderScan)
+	mux.HandleFunc("/api/defender/status", handleDefenderStatus)
+	mux.HandleFunc("/api/clipboard", handleClipboard)
+	mux.HandleFunc("/api/clipboard/clear", handleClipboardClear)
+	mux.HandleFunc("/api/clipboard/download", handleClipboardDownload)
+	mux.HandleFunc("/api/extension/pair", handleExtensionPair)
+	mux.HandleFunc("/api/extension/unpair", handleExtensionUnpair)
+	mux.HandleFunc("/api/extension/paired", handleExtensionPaired)
+	mux.HandleFunc("/api/open-manager", handleOpenManager)
 	return originGuard(mux)
 }
 
@@ -79,7 +98,7 @@ func originGuard(next http.Handler) http.Handler {
 		if strings.HasPrefix(origin, "chrome-extension://") || strings.HasPrefix(origin, "moz-extension://") {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-BoltDM-Token")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-BoltDM-Token, X-BoltDM-Extension-Id, X-BoltDM-Extension-Version")
 		}
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
@@ -87,7 +106,8 @@ func originGuard(next http.Handler) http.Handler {
 		}
 		// Per-session token on every API route except the session
 		// handshake itself (already origin-gated above).
-		if strings.HasPrefix(r.URL.Path, "/api/") && r.URL.Path != "/api/session" && !validAPIToken(r) {
+		if strings.HasPrefix(r.URL.Path, "/api/") && r.URL.Path != "/api/session" &&
+			r.URL.Path != "/api/status" && r.URL.Path != "/api/health" && !validAPIToken(r) {
 			sendError(w, http.StatusUnauthorized, "BoltDM session token required.")
 			return
 		}
@@ -432,6 +452,12 @@ func handleAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	gid, dupGid, dupName, status, errMsg := addOneDownload(body)
 	if dupGid != "" {
+		if getSettings().DuplicateBehavior == "skip" {
+			sendJSON(w, http.StatusOK, map[string]any{
+				"ok": true, "duplicate": true, "skipped": true, "gid": dupGid, "name": dupName,
+			})
+			return
+		}
 		sendJSON(w, http.StatusOK, map[string]any{
 			"ok": false, "duplicate": true, "gid": dupGid, "name": dupName,
 			"error": "This link is already in your download list.",
@@ -448,19 +474,20 @@ func handleAdd(w http.ResponseWriter, r *http.Request) {
 // addOneDownload is the shared add path for single and batch adds.
 // It returns either a gid, a duplicate marker, or an error.
 func addOneDownload(body map[string]any) (gid, dupGid, dupName string, status int, errMsg string) {
-	target := rewriteDownloadURL(strings.TrimSpace(strField(body, "url")))
+	target := normalizeDownloadURL(rewriteDownloadURL(strings.TrimSpace(strField(body, "url"))))
 	if err := validateDownloadURL(target); err != nil {
 		return "", "", "", http.StatusBadRequest, err.Error()
 	}
-	if force, _ := body["force"].(bool); !force {
+	if force, _ := body["force"].(bool); !force && getSettings().DuplicateBehavior != "allow" {
 		if dg, dn, found := findDuplicate(target); found {
 			return "", dg, dn, http.StatusOK, ""
 		}
 	}
 
-	// Video page links (YouTube etc.) go to the video engine at best quality.
+	// Video page links go to the video engine at the configured
+	// default quality (0 = best, the pre-2.3 behaviour).
 	if isVideoPageURL(target) {
-		job, err := startVideoJob(target, "bv*+ba/b", 0, false, strField(body, "cookies"), "", 0)
+		job, err := startVideoJob(target, "bv*+ba/b", getSettings().DefaultVideoQuality, false, strField(body, "cookies"), "", 0)
 		if err != nil {
 			return "", "", "", http.StatusServiceUnavailable, err.Error()
 		}
@@ -501,6 +528,9 @@ func addOneDownload(body map[string]any) (gid, dupGid, dupName string, status in
 		"min-split-size":            "1M",
 		"continue":                  "true",
 	}
+	if getSettings().ScheduleEnabled && !scheduleWindowOpen(getSettings(), time.Now()) {
+		options["pause"] = "true" // timed queue: starts when the window opens
+	}
 	if fn == "" {
 		// Always name the file ourselves: a server-chosen name
 		// (Content-Disposition) must never decide the path.
@@ -518,11 +548,24 @@ func addOneDownload(body map[string]any) (gid, dupGid, dupName string, status in
 	}
 
 	raw, err := rpc("aria2.addUri", []string{target}, options)
-	if err != nil {
-		return "", "", "", http.StatusBadGateway, "aria2 could not add the download: " + err.Error()
-	}
 	var newGid string
-	_ = json.Unmarshal(raw, &newGid)
+	if err == nil {
+		_ = json.Unmarshal(raw, &newGid)
+	}
+	if err != nil || newGid == "" {
+		// #7: image links aria2 refuses (no-URI / bad range on a
+		// CDN) fall back to the direct engine instead of failing.
+		if isImageDownload(fn, strField(body, "contentType"), target) {
+			out, _ := options["out"].(string)
+			log.Printf("aria2 add failed for image %s (%v); direct fallback", redactURL(target), err)
+			gid := startDirectDownload(&addInfo{url: target, headers: buildHeaders(body), out: out, dir: dir})
+			return gid, "", "", http.StatusOK, ""
+		}
+		if err != nil {
+			return "", "", "", http.StatusBadGateway, "aria2 could not add the download: " + err.Error()
+		}
+		return "", "", "", http.StatusBadGateway, "aria2 did not return a download id."
+	}
 	if newGid != "" {
 		headers, _ := options["header"].([]string)
 		out, _ := options["out"].(string)
@@ -531,8 +574,9 @@ func addOneDownload(body map[string]any) (gid, dupGid, dupName string, status in
 	return newGid, "", "", http.StatusOK, ""
 }
 
-// handleAddBatch adds many links at once (one per line in the
-// manager page, or a JSON list).
+// handleAddBatch adds many links at once (#24): {items:[{url,...}]},
+// {urls:[...]} or {text:"one per line"}. Per-item results are
+// returned alongside the original added/duplicates/failed counts.
 func handleAddBatch(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		sendError(w, http.StatusMethodNotAllowed, "POST required.")
@@ -543,50 +587,30 @@ func handleAddBatch(w http.ResponseWriter, r *http.Request) {
 		sendError(w, http.StatusBadRequest, "Invalid JSON body.")
 		return
 	}
-	var urls []string
-	if raw, ok := body["urls"].([]any); ok {
-		for _, item := range raw {
-			if s, ok := item.(string); ok && strings.TrimSpace(s) != "" {
-				urls = append(urls, strings.TrimSpace(s))
-			}
-		}
-	}
-	if text := strField(body, "text"); text != "" {
-		for _, line := range strings.Split(text, "\n") {
-			if s := strings.TrimSpace(line); s != "" {
-				urls = append(urls, s)
-			}
-		}
-	}
-	if len(urls) == 0 {
+	items := parseBatchItems(body)
+	if len(items) == 0 {
 		sendError(w, http.StatusBadRequest, "No links found.")
 		return
 	}
-	if len(urls) > 200 {
-		urls = urls[:200]
-	}
 	added, duplicates, failed := 0, 0, 0
-	for _, u := range urls {
-		one := map[string]any{"url": u}
-		if ref := strField(body, "referer"); ref != "" {
-			one["referer"] = ref
-		}
-		if c := strField(body, "cookies"); c != "" {
-			one["cookies"] = c
-		}
-		gid, dupGid, _, _, errMsg := addOneDownload(one)
+	results := make([]map[string]any, 0, len(items))
+	for _, item := range items {
+		gid, dupGid, dupName, _, errMsg := addOneDownload(item.body)
 		switch {
 		case gid != "":
 			added++
+			results = append(results, map[string]any{"url": item.url, "ok": true, "gid": gid})
 		case dupGid != "":
 			duplicates++
+			results = append(results, map[string]any{"url": item.url, "ok": false, "duplicate": true, "gid": dupGid, "name": dupName})
 		default:
-			_ = errMsg
 			failed++
+			results = append(results, map[string]any{"url": item.url, "ok": false, "error": errMsg})
 		}
 	}
 	sendJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "added": added, "duplicates": duplicates, "failed": failed, "total": len(urls),
+		"ok": true, "added": added, "duplicates": duplicates, "failed": failed,
+		"total": len(items), "results": results,
 	})
 }
 
@@ -755,12 +779,7 @@ func handleGidAction(w http.ResponseWriter, r *http.Request, action string) {
 
 func handleSettings(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
-		s := getSettings()
-		sendJSON(w, http.StatusOK, map[string]any{
-			"downloadDir": s.DownloadDir, "connections": s.Connections,
-			"maxConcurrent": s.MaxConcurrent,
-			"categories":    s.Categories, "foldersBySite": s.FoldersBySite,
-		})
+		sendJSON(w, http.StatusOK, settingsResponse(getSettings()))
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -772,40 +791,17 @@ func handleSettings(w http.ResponseWriter, r *http.Request) {
 		sendError(w, http.StatusBadRequest, "Invalid JSON body.")
 		return
 	}
-
-	mu.Lock()
-	if dir := strings.TrimSpace(strField(body, "downloadDir")); dir != "" {
-		if !ensureDir(dir) {
-			mu.Unlock()
-			sendError(w, http.StatusBadRequest, "Could not create download folder: "+dir)
-			return
-		}
-		cfg.DownloadDir = dir
+	s, autostart, policyChanged, errMsg := applySettingsBody(body)
+	if errMsg != "" {
+		sendError(w, http.StatusBadRequest, errMsg)
+		return
 	}
-	if raw, ok := body["connections"]; ok {
-		if f, ok := raw.(float64); ok {
-			cfg.Connections = clampConnections(int(f))
-		}
+	if autostart != nil {
+		setAutostart(*autostart)
 	}
-	if raw, ok := body["maxConcurrent"]; ok {
-		if f, ok := raw.(float64); ok {
-			cfg.MaxConcurrent = clampConcurrent(int(f))
-		}
+	if policyChanged {
+		ensureExtensionAllowlist()
 	}
-	if raw, ok := body["categories"]; ok {
-		if b, ok := raw.(bool); ok {
-			cfg.Categories = b
-		}
-	}
-	if raw, ok := body["foldersBySite"]; ok {
-		if b, ok := raw.(bool); ok {
-			cfg.FoldersBySite = b
-		}
-	}
-	saveSettings()
-	s := cfg
-	mu.Unlock()
-
 	if aria2Running() {
 		connections := strconv.Itoa(s.Connections)
 		rpcOrNull("aria2.changeGlobalOption", map[string]any{
@@ -815,12 +811,7 @@ func handleSettings(w http.ResponseWriter, r *http.Request) {
 			"max-concurrent-downloads":  strconv.Itoa(clampConcurrent(s.MaxConcurrent)),
 		})
 	}
-
-	sendJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "downloadDir": s.DownloadDir, "connections": s.Connections,
-		"maxConcurrent": s.MaxConcurrent,
-		"categories":    s.Categories, "foldersBySite": s.FoldersBySite,
-	})
+	sendJSON(w, http.StatusOK, settingsResponse(s))
 }
 
 func handleShutdown(w http.ResponseWriter, r *http.Request) {
@@ -999,8 +990,14 @@ func handleVideoDownload(w http.ResponseWriter, r *http.Request) {
 		sendError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if force, _ := body["force"].(bool); !force {
+	if force, _ := body["force"].(bool); !force && getSettings().DuplicateBehavior != "allow" {
 		if dupGid, dupName, found := findDuplicate(target); found {
+			if getSettings().DuplicateBehavior == "skip" {
+				sendJSON(w, http.StatusOK, map[string]any{
+					"ok": true, "duplicate": true, "skipped": true, "gid": dupGid, "name": dupName,
+				})
+				return
+			}
 			sendJSON(w, http.StatusOK, map[string]any{
 				"ok": false, "duplicate": true, "gid": dupGid, "name": dupName,
 				"error": "This video is already in your download list.",
@@ -1010,6 +1007,9 @@ func handleVideoDownload(w http.ResponseWriter, r *http.Request) {
 	}
 	audioOnly, _ := body["audioOnly"].(bool)
 	heightFloat, _ := body["height"].(float64)
+	if heightFloat == 0 && strField(body, "formatSpec") == "" && !audioOnly {
+		heightFloat = float64(getSettings().DefaultVideoQuality)
+	}
 	approxFloat, _ := body["approxBytes"].(float64)
 	job, err := startVideoJob(target, strings.TrimSpace(strField(body, "formatSpec")),
 		int(heightFloat), audioOnly, strField(body, "cookies"), strings.TrimSpace(strField(body, "title")), int64(approxFloat))

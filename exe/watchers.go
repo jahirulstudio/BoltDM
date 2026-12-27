@@ -8,9 +8,10 @@ import (
 	"time"
 )
 
-// startCompletionWatcher applies the Windows Mark of the Web to
-// each download as it completes, so SmartScreen checks downloaded
-// programs the same way it checks browser downloads.
+// startCompletionWatcher runs the completion hook once per finished
+// download: history record, Mark of the Web (so SmartScreen checks
+// downloaded programs like browser downloads), optional checksum,
+// Defender scan and notification sound. Errors are recorded too.
 func startCompletionWatcher() {
 	go func() {
 		marked := map[string]bool{}
@@ -18,20 +19,30 @@ func startCompletionWatcher() {
 			time.Sleep(3 * time.Second)
 			downloads, err := listDownloads()
 			if err != nil {
-				continue
+				downloads = nil // video/direct still finish without aria2
 			}
 			all := append(append(downloads, videoJobsAsViews()...), directJobsAsViews()...)
 			live := map[string]bool{}
 			for _, d := range all {
 				live[d.GID] = true
-				if d.Status == "complete" && !marked[d.GID] && d.FilePath != "" {
-					marked[d.GID] = true
-					applyMarkOfTheWeb(d.FilePath)
+				// Key by gid+status: a direct download that errors,
+				// auto-retries under the same gid and then completes
+				// must fire the hook for both outcomes.
+				key := d.GID + "|" + d.Status
+				if (d.Status == "complete" || d.Status == "error") && !marked[key] {
+					marked[key] = true
+					onDownloadFinished(d)
 				}
 			}
-			for gid := range marked {
+			for key := range marked {
+				gid := key
+				if i := len(key) - len("|complete"); i > 0 && key[i:] == "|complete" {
+					gid = key[:i]
+				} else if i := len(key) - len("|error"); i > 0 && key[i:] == "|error" {
+					gid = key[:i]
+				}
 				if !live[gid] {
-					delete(marked, gid)
+					delete(marked, key)
 				}
 			}
 		}

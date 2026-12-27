@@ -271,14 +271,14 @@ input,textarea{font:inherit;color:inherit}
 .popup-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
 .popup-tabs .chip{backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%);padding:6px 13px;font-size:12.5px}
 .popup{border-radius:32px}
-.p-inner{padding:22px 24px 20px;position:relative;z-index:2;min-height:392px;display:flex;flex-direction:column}
+.p-inner{padding:18px 20px 16px;position:relative;z-index:2;min-height:0;display:flex;flex-direction:column}
 .p-state{display:none;flex-direction:column;flex:1;animation:state-in .35s ease both}
 .p-state.on{display:flex}
 @keyframes state-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .p-kicker{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);font-weight:650;margin:0 0 8px}
 .p-title{font-size:19px;font-weight:700;letter-spacing:-.015em;line-height:1.3;margin:0;word-break:break-word}
 .p-sub{color:var(--muted);font-size:13.5px;margin:6px 0 0;font-variant-numeric:tabular-nums}
-.p-card{border-radius:22px;padding:8px 16px;margin-top:18px}
+.p-card{border-radius:20px;padding:6px 15px;margin-top:14px}
 .kv{display:flex;justify-content:space-between;gap:16px;padding:9px 0;font-size:13.5px}
 .kv+.kv{border-top:1px solid var(--stroke-soft)}
 .kv dt{color:var(--muted);font-weight:550}
@@ -292,24 +292,25 @@ input,textarea{font:inherit;color:inherit}
 .p-actions .btn-primary,.p-actions .btn-ghost{flex:1;min-height:48px;font-size:14.5px}
 .p-actions .btn-ghost{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .p-actions .btn-ghost:hover{background:var(--glass-strong)}
-.big-pct{font-size:45px;font-weight:600;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;margin:9px 0 7px}
+.big-pct{font-size:38px;font-weight:600;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;margin:9px 0 7px}
 .big-pct small{font-size:20px;color:var(--muted);font-weight:550;margin-left:2px}
-.p-stats{display:flex;gap:26px;margin-top:16px;flex-wrap:wrap}
+.p-stats{display:flex;gap:24px;margin-top:13px;flex-wrap:wrap}
 .p-stats div small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:650;margin-bottom:3px}
 .p-stats div span{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
-.check-wrap{display:grid;place-items:center;padding:14px 0 4px}
-.state-ring{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;
-  border:1px solid var(--stroke);
+.check-wrap{display:grid;place-items:center;padding:8px 0 2px}
+.state-ring{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;
+  border:1px solid transparent;background-clip:padding-box;overflow:hidden;line-height:0;
+  box-shadow:inset 0 0 0 1px var(--stroke-soft);
   backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%)}
-.state-ring svg{width:38px;height:38px}
+.state-ring svg{width:34px;height:34px;display:block}
 .ring-green{background:linear-gradient(160deg,rgba(52,199,89,.32),rgba(52,199,89,.14));
-  box-shadow:inset 0 1px 0 var(--rim),inset 0 -10px 20px rgba(36,138,61,.22),0 14px 34px rgba(52,199,89,.28)}
+  box-shadow:inset 0 0 0 1px rgba(52,199,89,.35),inset 0 1px 0 var(--rim-soft),inset 0 -10px 20px rgba(36,138,61,.22),0 14px 34px rgba(52,199,89,.28)}
 .ring-green svg{color:var(--green-ink)}
 .ring-red{background:linear-gradient(160deg,rgba(255,59,48,.30),rgba(255,59,48,.12));
-  box-shadow:inset 0 1px 0 var(--rim),inset 0 -10px 20px rgba(215,0,21,.20),0 14px 34px rgba(255,59,48,.26)}
+  box-shadow:inset 0 0 0 1px rgba(255,59,48,.35),inset 0 1px 0 var(--rim-soft),inset 0 -10px 20px rgba(215,0,21,.20),0 14px 34px rgba(255,59,48,.26)}
 .ring-red svg{color:var(--red-ink)}
 .ring-neutral{background:var(--glass);
-  box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--refract),0 14px 34px rgba(0,0,0,.18)}
+  box-shadow:inset 0 0 0 1px var(--stroke-soft),inset 0 1px 0 var(--rim-soft),0 14px 34px rgba(0,0,0,.18)}
 .ring-neutral svg{color:var(--muted)}
 .center{text-align:center}
 
@@ -325,9 +326,9 @@ input,textarea{font:inherit;color:inherit}
 .warn-banner p{margin:2px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
 
 /* quality picker */
-.quality-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:18px}
-.q-chip{border-radius:18px;padding:13px 6px;text-align:center;background:var(--glass);border:1px solid var(--stroke-soft);
-  box-shadow:inset 0 1px 0 var(--rim-soft);min-height:62px}
+.quality-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.q-chip{border-radius:16px;padding:10px 6px;text-align:center;background:var(--glass);border:1px solid var(--stroke-soft);
+  box-shadow:inset 0 1px 0 var(--rim-soft);min-height:54px}
 .q-chip strong{display:block;font-size:16px;font-weight:720;letter-spacing:-.01em}
 .q-chip span{font-size:11px;color:var(--muted);font-weight:600}
 .q-chip:hover{background:var(--glass-strong)}
@@ -387,8 +388,8 @@ input,textarea{font:inherit;color:inherit}
 body{margin:0;padding:0;height:100vh;overflow:hidden;background:var(--win-grad);
   font-variant-numeric:tabular-nums}
 .window{border-radius:0;border:0;box-shadow:none;height:100%;background:var(--win-grad);position:relative;overflow:hidden}
-.p-inner{min-height:100%;box-sizing:border-box}
-.p-actions{margin-top:18px}
+.p-inner{min-height:0;box-sizing:border-box} /* #2 compact: window fits content */
+.p-actions{margin-top:14px}
 /* Pause/Cancel must read as two buttons, not one (user, 23 Dec 2026) */
 .p-actions .btn-ghost{background:var(--glass);border:1px solid var(--stroke-soft);
   box-shadow:inset 0 1px 0 var(--rim-soft)}
@@ -413,8 +414,8 @@ button:disabled{opacity:.5;cursor:default}
 .pick-list{max-height:300px;overflow-y:auto}
 .img-grid{max-height:340px;overflow-y:auto}
 @media (max-width:560px){
-  .p-inner{padding:20px 18px;min-height:100%}
-  .big-pct{font-size:40px}
+  .p-inner{padding:16px 16px 14px;min-height:0}
+  .big-pct{font-size:34px}
   .quality-grid{grid-template-columns:repeat(2,1fr)}
 }
 @media (prefers-reduced-motion:reduce){

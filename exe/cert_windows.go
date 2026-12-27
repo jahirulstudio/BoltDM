@@ -20,12 +20,12 @@ import (
 var boltDMCertDER []byte
 
 var (
-	crypt32DLL                          = syscall.NewLazyDLL("crypt32.dll")
-	procCertOpenStore                   = crypt32DLL.NewProc("CertOpenStore")
-	procCertCloseStore                  = crypt32DLL.NewProc("CertCloseStore")
-	procCertFindCertificateInStore      = crypt32DLL.NewProc("CertFindCertificateInStore")
+	crypt32DLL                           = syscall.NewLazyDLL("crypt32.dll")
+	procCertOpenStore                    = crypt32DLL.NewProc("CertOpenStore")
+	procCertCloseStore                   = crypt32DLL.NewProc("CertCloseStore")
+	procCertFindCertificateInStore       = crypt32DLL.NewProc("CertFindCertificateInStore")
 	procCertAddEncodedCertificateToStore = crypt32DLL.NewProc("CertAddEncodedCertificateToStore")
-	procCertFreeCertificateContext      = crypt32DLL.NewProc("CertFreeCertificateContext")
+	procCertFreeCertificateContext       = crypt32DLL.NewProc("CertFreeCertificateContext")
 )
 
 const (

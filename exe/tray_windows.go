@@ -143,6 +143,7 @@ func setupTrayMenu() {
 			case <-mAutostart.ClickedCh:
 				on := !mAutostart.Checked()
 				setAutostart(on)
+				updateSettings(func(cfg *settings) { cfg.Autostart = on })
 				if on {
 					mAutostart.Check()
 				} else {

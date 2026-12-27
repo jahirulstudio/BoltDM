@@ -6,6 +6,9 @@
 
 const params = new URLSearchParams(location.search);
 const token = params.get("token") || "";
+// #14 extension prefs (default quality / duplicate behaviour), loaded at
+// boot from the background; defaults match background PREF_DEFAULTS.
+let prefs = { defaultQuality: "1080", duplicateBehavior: "ask" };
 
 const el = (id) => document.getElementById(id);
 const content = el("content");
@@ -156,7 +159,7 @@ function measureFit() {
     const chromeH = Math.max(0, window.outerHeight - window.innerHeight);
     const needed = Math.ceil(contentH + chromeH);
     const maxH = Math.max(280, Math.min(920, (window.screen.availHeight || 920) * 0.94));
-    const height = Math.max(240, Math.min(maxH, needed));
+    const height = Math.max(220, Math.min(maxH, needed));
     try {
       chrome.windows.getCurrent((win) => {
         if (win && Math.abs(win.height - height) > 4) {
@@ -230,6 +233,42 @@ function showProgress(initialGid, nameHint) {
 
   let finished = false;
   let errorTicks = 0;
+  // #9 interpolation: polls land ~1s apart and the bar used to jump.
+  // Ease the displayed percent/bytes toward each poll's target every
+  // animation frame; snap on pause/complete/reduced-motion.
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let dispPct = 0, targetPct = 0, dispDone = 0, targetDone = 0, targetTotal = 0;
+  let rafId = null, lastFrame = 0, connectingNow = true, frozen = false;
+  function renderProgress() {
+    if (connectingNow) return;
+    pctNum.textContent = dispPct.toFixed(1).replace(/\.0$/, "");
+    fill.style.width = dispPct + "%";
+    statVals.downloaded.textContent = targetTotal > 0
+      ? `${formatBytes(dispDone)} / ${formatBytes(targetTotal)}`
+      : formatBytes(dispDone);
+  }
+  function animate(now) {
+    rafId = null;
+    const dt = Math.min(100, now - (lastFrame || now));
+    lastFrame = now;
+    if (!frozen && !reducedMotion) {
+      const k = 1 - Math.exp(-dt / 280); // ~280ms time constant
+      dispPct += (targetPct - dispPct) * k;
+      dispDone += (targetDone - dispDone) * k;
+      if (Math.abs(targetPct - dispPct) < 0.05) dispPct = targetPct;
+      if (Math.abs(targetDone - dispDone) < 1024) dispDone = targetDone;
+    } else {
+      dispPct = targetPct;
+      dispDone = targetDone;
+    }
+    renderProgress();
+    if (!finished && (dispPct !== targetPct || dispDone !== targetDone)) {
+      rafId = requestAnimationFrame(animate);
+    }
+  }
+  function nudgeAnimation() {
+    if (!rafId) { lastFrame = 0; rafId = requestAnimationFrame(animate); }
+  }
   async function tick() {
     const resp = await send({ type: "jdm-download-status", gid });
     if (resp && resp.gid && resp.gid !== gid) gid = resp.gid;
@@ -247,11 +286,12 @@ function showProgress(initialGid, nameHint) {
     pct = Math.max(0, Math.min(100, pct));
     if (d.status === "complete") pct = 100;
     if (d.phase === "merging" && d.status !== "complete") pct = Math.min(pct, 99.9);
-    pctNum.textContent = pct.toFixed(1).replace(/\.0$/, "");
-    fill.style.width = pct + "%";
-    statVals.downloaded.textContent = total > 0
-      ? `${formatBytes(done)} / ${formatBytes(total)}`
-      : formatBytes(done);
+    targetPct = Math.max(targetPct, pct); // never run backwards
+    targetDone = Math.max(targetDone, done);
+    targetTotal = total;
+    frozen = d.status === "paused" || d.status === "error";
+    if (frozen || reducedMotion) { dispPct = targetPct; dispDone = targetDone; }
+    nudgeAnimation();
     speedSamples.push(Number(d.downloadSpeed) || 0);
     if (speedSamples.length > 3) speedSamples.shift();
     const smoothSpeed = speedSamples.reduce((a, b) => a + b, 0) / speedSamples.length;
@@ -262,6 +302,8 @@ function showProgress(initialGid, nameHint) {
     statVals.eta.textContent = formatEta(d.etaSeconds);
 
     const connecting = (d.status === "active" || d.status === "waiting") && done === 0 && d.phase !== "merging";
+    connectingNow = connecting;
+    if (!connecting) renderProgress();
     liquid.classList.toggle("is-connecting", connecting);
     liquid.classList.toggle("is-paused", d.status === "paused");
     liquid.classList.toggle("is-done", d.status === "complete");
@@ -288,6 +330,8 @@ function showProgress(initialGid, nameHint) {
     if (d.status === "complete" && !finished) {
       finished = true;
       stopPoll();
+      dispPct = 100; // land exactly on 100 before the complete panel
+      renderProgress();
       liquid.classList.add("is-done", "flash");
       setTimeout(() => showComplete(d, gid, startedAt, startBytes), 650);
     } else if (d.status === "error" && !finished) {
@@ -327,19 +371,30 @@ function showComplete(d, gid, startedAt, startBytes) {
   ]);
   const statusline = mk("div", "statusline", "");
   p.appendChild(statusline);
-  const openWith = async (type) => {
-    const resp = await send({ type, gid });
-    if (!resp || !resp.ok) {
+  const folderBtn = ghostBtn("Open folder", () => openWith("jdm-open-folder", folderBtn));
+  const fileBtn = primaryBtn("Open file", () => openWith("jdm-open-file", fileBtn));
+  const openWith = async (type, btn) => {
+    if (btn.disabled) return;
+    folderBtn.disabled = true;
+    fileBtn.disabled = true;
+    statusline.className = "statusline";
+    statusline.textContent = type === "jdm-open-file" ? "Opening file…" : "Opening folder…";
+    // Pass the remembered path too: background falls back to it when
+    // the gid no longer resolves (#6).
+    const resp = await send({ type, gid, filePath: d.filePath || "" });
+    folderBtn.disabled = false;
+    fileBtn.disabled = false;
+    if (resp && resp.ok) {
+      statusline.className = "statusline ok";
+      statusline.textContent = type === "jdm-open-file" ? "Opened." : "Folder opened.";
+    } else {
       statusline.className = "statusline err";
       statusline.textContent = "Could not open: " + ((resp && resp.error) || "BoltDM did not answer.") +
         (d.filePath ? " The file is at " + d.filePath : "");
-      fitWindow();
     }
+    fitWindow();
   };
-  actions(p, [
-    ghostBtn("Open folder", () => openWith("jdm-open-folder")),
-    primaryBtn("Open file", () => openWith("jdm-open-file")),
-  ]);
+  actions(p, [folderBtn, fileBtn]);
   fitWindow();
 }
 
@@ -509,6 +564,10 @@ function renderFileConfirm(pending, probe) {
     });
     if (resp && resp.ok && resp.gid) {
       showProgress(resp.gid, nameInput.value.trim());
+    } else if (resp && resp.duplicate && prefs.duplicateBehavior === "anyway" && !force) {
+      await start(true, btn); // #14: user chose "always download anyway"
+    } else if (resp && resp.duplicate && prefs.duplicateBehavior === "skip") {
+      showMessage("Already downloaded", "Skipped — this file is already in your downloads.");
     } else if (resp && resp.duplicate) {
       renderDuplicate(pending, probe, resp, nameInput.value.trim());
     } else if (resp && resp.offline) {
@@ -639,6 +698,28 @@ async function showVideoConfirm(pending) {
   renderQuality(pending, resp);
 }
 
+// #14: preselect the user's default quality (closest at or below the
+// chosen height, else the lowest video quality; audio/best honoured).
+function pickDefaultQuality(qualities) {
+  if (!qualities.length) return -1;
+  const want = prefs.defaultQuality || "1080";
+  if (want === "audio") {
+    const i = qualities.findIndex((q) => q.audioOnly);
+    return i >= 0 ? i : 0;
+  }
+  const videos = qualities.map((q, i) => ({ q, i })).filter(({ q }) => !q.audioOnly);
+  if (!videos.length) return 0;
+  if (want === "best") {
+    return videos.reduce((a, b) => ((b.q.height || 0) > (a.q.height || 0) ? b : a)).i;
+  }
+  const target = parseInt(want, 10) || 1080;
+  const atOrBelow = videos.filter(({ q }) => (q.height || 0) <= target);
+  if (atOrBelow.length) {
+    return atOrBelow.reduce((a, b) => ((b.q.height || 0) > (a.q.height || 0) ? b : a)).i;
+  }
+  return videos.reduce((a, b) => ((b.q.height || 0) < (a.q.height || 0) ? b : a)).i;
+}
+
 function renderQuality(pending, resp) {
   const p = panel();
   const host = hostOf(pending.url);
@@ -661,7 +742,7 @@ function renderQuality(pending, resp) {
 
   const grid = mk("div", "quality-grid");
   const qualities = resp.qualities || [];
-  let selected = qualities.findIndex((q) => q.height === 1080);
+  let selected = pickDefaultQuality(qualities);
   if (selected < 0) selected = 0;
   const chips = [];
   qualities.forEach((q, i) => {
@@ -703,6 +784,12 @@ function renderQuality(pending, resp) {
     });
     if (r && r.ok && r.gid) {
       showProgress(r.gid, resp.title || "Video download");
+    } else if (r && r.duplicate && prefs.duplicateBehavior === "skip") {
+      showMessage("Already downloaded", "Skipped — this video is already in your downloads.");
+    } else if (r && r.duplicate && prefs.duplicateBehavior === "anyway" && !forceNext) {
+      forceNext = true;
+      dlBtn.disabled = false;
+      dlBtn.click(); // #14: retry forced, per user setting
     } else if (r && r.duplicate) {
       forceNext = true;
       dlBtn.disabled = false;
@@ -795,9 +882,10 @@ function renderPlaylist(pending, resp) {
     { label: "720p", height: 720, audioOnly: false },
     { label: "Audio", height: 0, audioOnly: true },
   ];
-  let choice = choices[1];
+  const prefIdx = { best: 0, "2160": 0, "1440": 0, "1080": 1, "720": 2, "480": 2, audio: 3 }[prefs.defaultQuality];
+  let choice = choices[prefIdx == null ? 1 : prefIdx];
   const segBtns = choices.map((c, i) => {
-    const b = mk("button", i === 1 ? "on" : "", c.label);
+    const b = mk("button", c === choice ? "on" : "", c.label);
     b.type = "button";
     b.addEventListener("click", () => {
       choice = c;
@@ -895,7 +983,18 @@ function showImagesPicker(pending) {
     img.addEventListener("load", () => {
       if (img.naturalWidth) sizeLabel.textContent = img.naturalWidth + "×" + img.naturalHeight;
     });
-    img.addEventListener("error", () => { img.style.visibility = "hidden"; });
+    let thumbRetried = false;
+    img.addEventListener("error", () => {
+      // #7: hotlink-protected thumbs often load once the referer is
+      // dropped; retry once that way before giving up on the preview.
+      if (!thumbRetried) {
+        thumbRetried = true;
+        img.referrerPolicy = "no-referrer";
+        img.src = u;
+      } else {
+        img.style.visibility = "hidden";
+      }
+    });
     tile.appendChild(img);
     const check = mk("span", "pick-check");
     check.appendChild(svgIcon("M4 12.5 9.5 18 20 6.5", "3"));
@@ -908,15 +1007,32 @@ function showImagesPicker(pending) {
     });
     tiles.push({ tile, url: u });
     grid.appendChild(tile);
-    fetch(u, { method: "HEAD" }).then((r) => {
-      const len = Number(r.headers.get("content-length")) || 0;
-      if (len > 0) {
-        sizes.set(u, len);
-        sizeLabel.textContent = formatBytes(len);
-        updateCount();
-      }
-    }).catch(() => {});
   });
+  // Size probes: limited concurrency, one retry, failures just leave
+  // the label to the natural-size readout (#7).
+  (async () => {
+    const queue = [...tiles];
+    const worker = async () => {
+      while (queue.length) {
+        const { url: u } = queue.shift();
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const r = await fetch(u, { method: "HEAD", referrerPolicy: attempt ? "no-referrer" : "" });
+            const len = Number(r.headers.get("content-length")) || 0;
+            if (len > 0) {
+              sizes.set(u, len);
+              const t = tiles.find((x) => x.url === u);
+              const label = t && t.tile.querySelector(".img-size");
+              if (label) label.textContent = formatBytes(len);
+              updateCount();
+              break;
+            }
+          } catch (_) { /* retry once */ }
+        }
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+  })();
   p.appendChild(grid);
 
   const statusline = mk("div", "statusline", "");
@@ -939,7 +1055,8 @@ function showImagesPicker(pending) {
     if (resp && resp.ok) {
       statusline.className = "statusline ok";
       statusline.textContent = "Added " + resp.added + " images" +
-        (resp.duplicates ? " (" + resp.duplicates + " already in list)" : "") + ".";
+        (resp.duplicates ? " (" + resp.duplicates + " already in list)" : "") +
+        (resp.failed ? " (" + resp.failed + " could not be added)" : "") + ".";
       dlBtn.textContent = "Open Manager";
       dlBtn.disabled = false;
       dlBtn.onclick = async () => {
@@ -981,6 +1098,8 @@ function showImagesPicker(pending) {
 // ------------------------------------------------------------------- boot
 
 (async () => {
+  const settings = await send({ type: "jdm-get-settings" }).catch(() => null);
+  if (settings && settings.prefs) prefs = { ...prefs, ...settings.prefs };
   if (!token) {
     showMessage("Download", "No download request found.");
     return;
