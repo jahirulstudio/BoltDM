@@ -594,7 +594,8 @@ function renderFileConfirm(pending, probe) {
   ]);
   fitWindow();
   nameInput.focus();
-  nameInput.select();
+  const dot = nameInput.value.lastIndexOf(".");
+  nameInput.setSelectionRange(0, dot > 0 ? dot : nameInput.value.length);
 }
 
 function renderDuplicate(pending, probe, resp, filename) {

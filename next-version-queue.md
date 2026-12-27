@@ -217,3 +217,8 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Fixes #30-36 from Jahirul PC test: aria2 RPC stale-port fallback + installer kills stale aria2c (#36), manager token refresh on 401 (#32), extension origin token-gated again for unpacked ids + forcelist/local update.xml (#35), installer non-solid compression progress (#30), dark welcome/finish bitmap, finish link removed (#31), Scheduler/Settings/About/Exit in 3-dot menu, power button removed (#33/#34). Extension 0.5.1.
 - Setup 70,420,672 B sha256 343329d3...b8bb4 Drive 1ceFKXCByWs7pkXmsQ6WgHepct6draIQW. Zip 70,331,266 B sha256 0ea38b90...0057 Drive 1fEgCphtr-5mCwsmV429sEUqTByB3UKAh.
 - Tests: go test pass, vet linux+windows pass, node --check pass. No live Windows test yet.
+
+## v2.4.0 shipped 27 Dec 2026
+- Fixes #37-45: installer reverted original light NSIS (#45/#37), 3-dot menu opaque+stacking (#38), extension folder+CRX in pack with guided Load unpacked (Chrome blocks off-store auto-install; no Web Store) (#39), merging latch at 99% final stream (#40), progress popup font reduced (#41), cancel-first capture, no double Save As; offline queues (#42), filename selection excludes extension (#43), newest first (#44). Extension 0.6.0.
+- Setup 70,561,112 B sha256 76713fa9...48b7 Drive 1JtsPx0_SVCZ771bcBadzokngPP2bFe2m. Zip 70,473,026 B sha256 9916aa14...7893 Drive 1RcvdAxrfxN-Nq2FUZttJjcFNfAs7qZh6.
+- Tests: go test pass, vet linux+windows pass, node --check pass, signatures verify. Live Windows test his.

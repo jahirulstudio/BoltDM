@@ -763,21 +763,13 @@ chrome.downloads.onCreated.addListener(async (download) => {
     const referer = (ctx && ctx.referer) || download.referrer || "";
     const filename = basename(download.filename);
 
-    // #28 closed-app fallback (important): check health BEFORE cancelling.
-    // A fresh cache verdict is instant; a stale one costs one fast
-    // (700ms-capped) probe. If BoltDM is offline the browser download is
-    // left completely untouched — Chrome keeps it, nothing is queued.
-    const { online } = healthCacheFresh()
-      ? healthCache
-      : await checkHealth(false, HEALTH_TIMEOUT_MS);
-    if (!online) {
-      notifyOfflineThrottled().catch(() => {});
-      return;
-    }
-
-    // App is online: cancel Chrome's copy and take over. (A tiny file may
-    // have finished during the probe; then remove Chrome's copy and let
-    // BoltDM download it properly, as before.)
+    // #42: cancel FIRST, before any await, so Chrome's Save As dialog
+    // never appears alongside BoltDM's popup. Health is checked after;
+    // if BoltDM is offline the download is queued (drained when the app
+    // opens) instead of being left to Chrome with a double dialog.
+    const healthPromise = healthCacheFresh()
+      ? Promise.resolve(healthCache)
+      : checkHealth(false, HEALTH_TIMEOUT_MS);
     let alreadyComplete = download.state === "complete";
     try {
       await chrome.downloads.cancel(id);
@@ -794,6 +786,11 @@ chrome.downloads.onCreated.addListener(async (download) => {
       knownSize: download.fileSize > 0 ? download.fileSize : 0,
       knownMime: download.mime || "",
     };
+    const { online } = await healthPromise;
+    if (!online) {
+      await queueOfflineDownload(payload);
+      return;
+    }
     try {
       await startCapturedDownload(payload);
     } catch (_) {

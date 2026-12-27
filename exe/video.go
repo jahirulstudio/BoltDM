@@ -1150,7 +1150,7 @@ func applyProgress(job *videoJob, streamPct float64, speedBps int64, eta *int64,
 		// estimates overshoot, which used to flip the phase back
 		// off within a second and leave the popup stuck at 99%.
 		streamDone := job.lastStreamTotal > 0 && job.lastStreamDownloaded >= job.lastStreamTotal
-		allStreamsDone := job.expectedStreams > 0 && job.bankedStreams >= job.expectedStreams-1 && streamDone
+		allStreamsDone := job.expectedStreams > 0 && job.bankedStreams >= job.expectedStreams-1 && (streamDone || job.Percent >= 99)
 		byteDone := job.DownloadedBytes >= overall && (job.lastStreamTotal == 0 || streamDone)
 		if (allStreamsDone || byteDone) && job.Status == "active" && !job.AudioOnly {
 			job.mergingLatched = true
@@ -1298,7 +1298,7 @@ func handleVideoLine(job *videoJob, line string) {
 		videoMu.Unlock()
 		return
 	}
-	if strings.Contains(line, "[Merger]") && mergeRe.FindStringSubmatch(line) == nil {
+	if (strings.Contains(line, "[Merger]") || strings.Contains(line, "Merging formats")) && mergeRe.FindStringSubmatch(line) == nil {
 		videoMu.Lock()
 		job.mergingLatched = true
 		job.Phase = "merging"

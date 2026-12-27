@@ -1,4 +1,4 @@
-; BoltDM installer v2.3.1 — Next, Next, Finish.
+; BoltDM installer v2.4.0 — Next, Next, Finish.
 ; Per-user install (no admin prompt). Build: makensis BoltDM.nsi
 ; APPVERSION / EXTVER / EXTID may be overridden at build time
 ; (makensis /DAPPVERSION=x.y.z ...), defaults below are the v2.3 release.
@@ -23,10 +23,10 @@
 !define APPNAME "BoltDM"
 !define COMPANY "Jahirul Studio"
 !ifndef APPVERSION
-  !define APPVERSION "2.3.1"
+  !define APPVERSION "2.4.0"
 !endif
 !ifndef EXTVER
-  !define EXTVER "0.5.1"
+  !define EXTVER "0.6.0"
 !endif
 !ifndef EXTID
   !define EXTID "ohldboliageoknhjodjbaedcgppdhpam"
@@ -62,21 +62,16 @@ VIAddVersionKey "LegalCopyright" "Copyright Jahirul Islam"
 !define MUI_ICON "boltdm.ico"
 !define MUI_UNICON "boltdm.ico"
 !define MUI_ABORTWARNING
-!define MUI_BGCOLOR "050B18"
-!define MUI_WELCOMEFINISHPAGE_BITMAP "welcome.bmp"
-!define MUI_UNWELCOMEFINISHPAGE_BITMAP "welcome.bmp"
-!define MUI_TEXTCOLOR "FFFFFF"
 !define MUI_WELCOMEPAGE_TITLE "BoltDM ${APPVERSION}"
 !define MUI_WELCOMEPAGE_TEXT "BoltDM is a fast download manager by Jahirul Islam (Jahirul Studio).$\r$\n$\r$\nSetup installs BoltDM for your user account only, adds the BoltDM browser extension for Chrome, Brave, Edge, Opera, Vivaldi and Arc, and can start BoltDM with Windows.$\r$\n$\r$\nClick Next to continue."
 !define MUI_FINISHPAGE_TITLE "BoltDM is ready"
-!define MUI_FINISHPAGE_TEXT "BoltDM ${APPVERSION} has been installed.$\r$\n$\r$\nRestart your browser once so the BoltDM extension appears. Downloads you start in the browser will then be handled by BoltDM."
+!define MUI_FINISHPAGE_TEXT "BoltDM ${APPVERSION} has been installed.$\r$\n$\r$\nBrowser extension: Chrome blocks automatic off-store extension install. If the BoltDM extension does not appear, open chrome://extensions, turn on Developer mode, click Load unpacked and choose the extension folder inside the BoltDM install folder (Programs\BoltDM\extension\unpacked). One time only."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\BoltDM.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Start BoltDM"
 ; Progress bar (issue #3): smooth animation, details log visible and
 ; dark, so the bar and the log advance together through every step
 ; instead of sitting still and then jumping at the end.
 !define MUI_INSTFILESPAGE_PROGRESSBAR "smooth"
-!define MUI_INSTFILESPAGE_COLORS "FFFFFF 050B18"
 ShowInstDetails show
 ShowUninstDetails show
 
@@ -193,9 +188,9 @@ Section "BoltDM" SecApp
   Sleep 800
 
   DetailPrint "Installing BoltDM ${APPVERSION}..."
-  File "..\package-v231\BoltDM.exe"
-  File "..\package-v231\FIRST-RUN-v231.md"
-  Rename "$INSTDIR\FIRST-RUN-v231.md" "$INSTDIR\FIRST-RUN.md"
+  File "..\package-v240\BoltDM.exe"
+  File "..\package-v240\FIRST-RUN-v240.md"
+  Rename "$INSTDIR\FIRST-RUN-v240.md" "$INSTDIR\FIRST-RUN.md"
 
   DetailPrint "Creating shortcuts..."
   CreateDirectory "$SMPROGRAMS\BoltDM"
@@ -222,6 +217,9 @@ Section "Browser extension (Chrome, Brave, Edge, Opera, Vivaldi, Arc)" SecExt
   SetOutPath "$INSTDIR\extension"
   DetailPrint "Installing browser extension ${EXTVER}..."
   File "boltdm-extension.crx"
+  SetOutPath "$INSTDIR\extension\unpacked"
+  File /r "..\extension\*.*"
+  SetOutPath "$INSTDIR\extension"
   ; Local update manifest so ExtensionInstallForcelist can force-install
   ; the bundled CRX (#35: external-extension entry alone was ignored).
   FileOpen $3 "$INSTDIR\extension\update.xml" w
@@ -297,6 +295,8 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\BoltDM\BoltDM.lnk"
   RMDir "$SMPROGRAMS\BoltDM"
 
+  RMDir /r "$INSTDIR\extension\unpacked"
+  Delete "$INSTDIR\extension\update.xml"
   Delete "$INSTDIR\extension\boltdm-extension.crx"
   RMDir "$INSTDIR\extension"
   Delete "$INSTDIR\BoltDM.exe"
