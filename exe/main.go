@@ -31,10 +31,15 @@ import (
 const (
 	host    = "127.0.0.1"
 	port    = 16800
-	rpcPort = 16801
+	rpcPortDefault = 16801
 	uiURL   = "http://127.0.0.1:16800/"
-	version = "2.3.0"
+	version = "2.3.1"
 )
+
+// rpcPort may move if a stale aria2c from a previous version still
+// holds 16801 with an old RPC secret (#36).
+var rpcPort = rpcPortDefault
+
 
 // Developer links, shown in the manager page, extension popup and tray.
 const (

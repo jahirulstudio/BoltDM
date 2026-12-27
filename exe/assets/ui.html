@@ -451,7 +451,7 @@ body{background:var(--page-grad);padding:22px 16px 40px;min-height:100vh}
 .credit-links a:hover{text-decoration:underline}
 button:disabled{opacity:.5;cursor:default}
 
-/* ================= v2.3.0: dedicated app window =================
+/* ================= v2.3.1: dedicated app window =================
    Edge-to-edge (#1, #13): the manager IS the window. No page padding,
    no rounded card floating on a backdrop, no card-in-card rows/tiles.
    Dark glass stays on the header, nav and pill controls; content sits
@@ -490,6 +490,13 @@ body{padding:0;background:var(--win-grad)}
   content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:2px;
   border-radius:2px;background:var(--accent);
 }
+.menu-wrap{position:relative;margin-left:14px}
+.menu-btn{width:38px;height:38px;border-radius:12px;font-size:20px;line-height:1;color:var(--ink);background:var(--row);border:1px solid var(--stroke-soft)}
+.menu-pop{position:absolute;right:0;top:44px;min-width:200px;padding:6px;border-radius:14px;background:#0a1626;border:1px solid var(--stroke-soft);box-shadow:0 18px 50px rgba(0,0,0,.5);z-index:50;display:none}
+.menu-pop.on{display:block}
+.menu-pop button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--ink)}
+.menu-pop button:hover{background:var(--row)}
+.menu-pop button.danger{color:#ff8a80}
 .page{display:none;flex-direction:column;flex:1;min-height:0}
 .page.on{display:flex}
 
@@ -638,23 +645,24 @@ body{padding:0;background:var(--win-grad)}
       <div class="logo" aria-hidden="true"><b>B</b>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
       </div>
-      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.3.0</span></span></div>
+      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.3.1</span></span></div>
       <div class="head-stats" aria-label="Live download statistics">
         <div class="hstat active"><strong id="statActive">0</strong><span>Active</span></div>
         <div class="hstat"><strong id="totalSpeed">0 B/s</strong><span>Total speed</span></div>
         <div class="hstat today"><strong id="statToday">0 B</strong><span>Downloaded today</span></div>
       </div>
-      <button class="icon-btn danger-icon" id="shutdownBtn" type="button" title="Shut down BoltDM" aria-label="Shut down BoltDM">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/></svg>
-      </button>
+      <div class="menu-wrap">
+        <button class="menu-btn" id="menuBtn" type="button" title="Menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#8942;</button>
+        <div class="menu-pop" id="menuPop" role="menu">
+          <button type="button" data-page="downloads">Downloads</button>
+          <button type="button" data-page="scheduler">Scheduler</button>
+          <button type="button" data-page="settings">Settings</button>
+          <button type="button" data-page="about">About</button>
+          <button type="button" class="danger" id="shutdownBtn">Exit BoltDM</button>
+        </div>
+      </div>
     </div>
 
-    <nav class="app-nav" role="tablist" aria-label="BoltDM sections">
-      <button type="button" role="tab" class="on" data-page="downloads" aria-selected="true">Downloads</button>
-      <button type="button" role="tab" data-page="scheduler" aria-selected="false">Scheduler</button>
-      <button type="button" role="tab" data-page="settings" aria-selected="false">Settings</button>
-      <button type="button" role="tab" data-page="about" aria-selected="false">About</button>
-    </nav>
 
     <section class="page on" id="page-downloads">
 
@@ -860,7 +868,7 @@ body{padding:0;background:var(--win-grad)}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
           </div>
           <div>
-            <h2>BoltDM <span id="aboutVersion">v2.3.0</span></h2>
+            <h2>BoltDM <span id="aboutVersion">v2.3.1</span></h2>
             <p>Developed by Jahirul Islam (Jahirul Studio)</p>
           </div>
         </div>
@@ -889,7 +897,7 @@ body{padding:0;background:var(--win-grad)}
       </div>
     </section>
 
-    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.3.0</p>
+    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.3.1</p>
   </div>
 </div>
 <script>
@@ -955,12 +963,18 @@ function formatEta(seconds) {
   return sec + ' sec';
 }
 
-function api(path, options) {
+var apiToken = document.querySelector('meta[name="boltdm-token"]').content;
+function api(path, options, retried) {
   options = options || {};
   options.headers = Object.assign({}, options.headers, {
-    'X-BoltDM-Token': document.querySelector('meta[name="boltdm-token"]').content
+    'X-BoltDM-Token': apiToken
   });
   return fetch(path, options).then(function (res) {
+    if (res.status === 401 && !retried) {
+      // App restarted since this page loaded: token is stale (#32).
+      return fetch('/api/session').then(function (r) { return r.json(); })
+        .then(function (d) { if (d && d.token) apiToken = d.token; return api(path, options, true); });
+    }
     return res.text().then(function (text) {
       var data = null;
       try { data = text ? JSON.parse(text) : null; } catch (e) { /* non-JSON error page */ }
@@ -982,12 +996,19 @@ function postJson(path, body) {
   });
 }
 
-/* ---------- app nav (#13) ---------- */
+/* ---------- 3-dot menu (#33): Scheduler/Settings/About/Exit inside ---------- */
+el('menuBtn').addEventListener('click', function (e) {
+  e.stopPropagation();
+  var pop = el('menuPop');
+  pop.classList.toggle('on');
+  el('menuBtn').setAttribute('aria-expanded', pop.classList.contains('on') ? 'true' : 'false');
+});
+document.addEventListener('click', function () { el('menuPop').classList.remove('on'); });
 
-document.querySelectorAll('.app-nav button[data-page]').forEach(function (btn) {
+document.querySelectorAll('#menuPop button[data-page]').forEach(function (btn) {
   btn.addEventListener('click', function () {
     var page = btn.getAttribute('data-page');
-    document.querySelectorAll('.app-nav button[data-page]').forEach(function (b) {
+    document.querySelectorAll('#menuPop button[data-page]').forEach(function (b) {
       var on = b === btn;
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -1124,11 +1145,11 @@ el('updateCheckBtn').addEventListener('click', function () {
   el('settingsHint').textContent = 'Checking for updates…';
   postJson('/api/update-check', {}).then(function (data) {
     var latest = data.latestVersion || data.version || '';
-    if (data.updateAvailable || (latest && latest !== '2.3.0')) {
+    if (data.updateAvailable || (latest && latest !== '2.3.1')) {
       el('settingsHint').textContent = 'BoltDM ' + (latest ? 'v' + String(latest).replace(/^v/, '') : 'update') +
         ' is available.' + ((data.releaseUrl || data.url) ? ' ' + (data.releaseUrl || data.url) : '');
     } else {
-      el('settingsHint').textContent = 'BoltDM v2.3.0 is up to date.';
+      el('settingsHint').textContent = 'BoltDM v2.3.1 is up to date.';
     }
   }).catch(function (err) {
     el('settingsHint').textContent = err.status === 404

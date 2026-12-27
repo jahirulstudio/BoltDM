@@ -212,3 +212,8 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Setup 58,349,992 B sha256 231c2338e9a45b512cd313b75789191ff622c67a414ad0d8ec4ccfa4e2efdb1d Drive id 1MwvDifv5H8Odx_WmZlgFejmLV9iKxV7U.
 - Zip 70,334,002 B sha256 8959f7254e520b41295bf22db28ed6092575446b54c9e797ae66a47488ffec93 Drive id 1yvsCWrGy0CzOS0y6CeFQVzJxBnBgkDyr.
 - Gaps: Buy Me a Coffee account/link to confirm; Opera/Arc registry paths unverified; HKLM policy needs elevation; no live Windows/Chrome/Brave/FB/IG test yet (his PC test next); update check needs public GitHub release.
+
+## v2.3.1 hotfix shipped 27 Dec 2026
+- Fixes #30-36 from Jahirul PC test: aria2 RPC stale-port fallback + installer kills stale aria2c (#36), manager token refresh on 401 (#32), extension origin token-gated again for unpacked ids + forcelist/local update.xml (#35), installer non-solid compression progress (#30), dark welcome/finish bitmap, finish link removed (#31), Scheduler/Settings/About/Exit in 3-dot menu, power button removed (#33/#34). Extension 0.5.1.
+- Setup 70,420,672 B sha256 343329d3...b8bb4 Drive 1ceFKXCByWs7pkXmsQ6WgHepct6draIQW. Zip 70,331,266 B sha256 0ea38b90...0057 Drive 1fEgCphtr-5mCwsmV429sEUqTByB3UKAh.
+- Tests: go test pass, vet linux+windows pass, node --check pass. No live Windows test yet.

@@ -46,9 +46,9 @@ func TestAllowedOriginExact(t *testing.T) {
 		"http://127.0.0.1:16800":            true,
 		"chrome-extension://" + extensionID: true,
 		"chrome-extension://abcdefghijklmnopabcdefghijklmnop":  true, // paired unpacked
-		"chrome-extension://pppppppppppppppppppppppppppppppp":  false,
-		"chrome-extension://evil":                              false,
-		"moz-extension://123e4567-e89b-12d3-a456-426614174000": false, // unpaired firefox
+		"chrome-extension://pppppppppppppppppppppppppppppppp":  true, // unpacked id, token gates
+		"chrome-extension://evil":                              true, // token gates
+		"moz-extension://123e4567-e89b-12d3-a456-426614174000": true, // token gates
 		"https://example.com":                                  false,
 	}
 	for origin, want := range cases {

@@ -1,4 +1,4 @@
-; BoltDM installer v2.3.0 — Next, Next, Finish.
+; BoltDM installer v2.3.1 — Next, Next, Finish.
 ; Per-user install (no admin prompt). Build: makensis BoltDM.nsi
 ; APPVERSION / EXTVER / EXTID may be overridden at build time
 ; (makensis /DAPPVERSION=x.y.z ...), defaults below are the v2.3 release.
@@ -23,10 +23,10 @@
 !define APPNAME "BoltDM"
 !define COMPANY "Jahirul Studio"
 !ifndef APPVERSION
-  !define APPVERSION "2.3.0"
+  !define APPVERSION "2.3.1"
 !endif
 !ifndef EXTVER
-  !define EXTVER "0.5.0"
+  !define EXTVER "0.5.1"
 !endif
 !ifndef EXTID
   !define EXTID "ohldboliageoknhjodjbaedcgppdhpam"
@@ -39,7 +39,8 @@ Unicode True
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\BoltDM"
 InstallDirRegKey HKCU "Software\BoltDM" "InstallDir"
-SetCompressor /SOLID lzma
+SetCompressor zlib
+SetCompress auto
 BrandingText "Developed by Jahirul Islam (Jahirul Studio)"
 SetFont "Segoe UI" 9
 
@@ -62,6 +63,8 @@ VIAddVersionKey "LegalCopyright" "Copyright Jahirul Islam"
 !define MUI_UNICON "boltdm.ico"
 !define MUI_ABORTWARNING
 !define MUI_BGCOLOR "050B18"
+!define MUI_WELCOMEFINISHPAGE_BITMAP "welcome.bmp"
+!define MUI_UNWELCOMEFINISHPAGE_BITMAP "welcome.bmp"
 !define MUI_TEXTCOLOR "FFFFFF"
 !define MUI_WELCOMEPAGE_TITLE "BoltDM ${APPVERSION}"
 !define MUI_WELCOMEPAGE_TEXT "BoltDM is a fast download manager by Jahirul Islam (Jahirul Studio).$\r$\n$\r$\nSetup installs BoltDM for your user account only, adds the BoltDM browser extension for Chrome, Brave, Edge, Opera, Vivaldi and Arc, and can start BoltDM with Windows.$\r$\n$\r$\nClick Next to continue."
@@ -69,8 +72,6 @@ VIAddVersionKey "LegalCopyright" "Copyright Jahirul Islam"
 !define MUI_FINISHPAGE_TEXT "BoltDM ${APPVERSION} has been installed.$\r$\n$\r$\nRestart your browser once so the BoltDM extension appears. Downloads you start in the browser will then be handled by BoltDM."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\BoltDM.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Start BoltDM"
-!define MUI_FINISHPAGE_LINK "Open the BoltDM guide"
-!define MUI_FINISHPAGE_LINK_LOCATION "$INSTDIR\FIRST-RUN.md"
 ; Progress bar (issue #3): smooth animation, details log visible and
 ; dark, so the bar and the log advance together through every step
 ; instead of sitting still and then jumping at the end.
@@ -111,20 +112,39 @@ ShowUninstDetails show
 
 ; Register the bundled .crx with one browser: external-extension entry
 ; plus allowlist policy, HKCU + HKLM (32-bit and 64-bit views).
+!macro AddForcelist ROOT POLICYKEY
+  StrCpy $0 1
+  ${Do}
+    ReadRegStr $1 ${ROOT} "${POLICYKEY}\ExtensionInstallForcelist" "$0"
+    StrCpy $2 $1 32
+    ${If} $2 == "${EXTID}"
+      WriteRegStr ${ROOT} "${POLICYKEY}\ExtensionInstallForcelist" "$0" "${EXTID};file:///$INSTDIR/extension/update.xml"
+      ${ExitDo}
+    ${ElseIf} $1 == ""
+      WriteRegStr ${ROOT} "${POLICYKEY}\ExtensionInstallForcelist" "$0" "${EXTID};file:///$INSTDIR/extension/update.xml"
+      ${ExitDo}
+    ${EndIf}
+    IntOp $0 $0 + 1
+  ${LoopUntil} $0 > 100
+!macroend
+
 !macro RegisterBrowser NAME EXTKEY POLICYKEY
   DetailPrint "Registering BoltDM extension for ${NAME}..."
   WriteRegStr HKCU "${EXTKEY}\${EXTID}" "path" "$INSTDIR\extension\boltdm-extension.crx"
   WriteRegStr HKCU "${EXTKEY}\${EXTID}" "version" "${EXTVER}"
   !insertmacro AddAllowlist HKCU "${POLICYKEY}"
+  !insertmacro AddForcelist HKCU "${POLICYKEY}"
   ; HKLM needs elevation; without it these writes fail silently and the
   ; HKCU registration above still covers this user.
   WriteRegStr HKLM "${EXTKEY}\${EXTID}" "path" "$INSTDIR\extension\boltdm-extension.crx"
   WriteRegStr HKLM "${EXTKEY}\${EXTID}" "version" "${EXTVER}"
   !insertmacro AddAllowlist HKLM "${POLICYKEY}"
+  !insertmacro AddForcelist HKLM "${POLICYKEY}"
   SetRegView 64
   WriteRegStr HKLM "${EXTKEY}\${EXTID}" "path" "$INSTDIR\extension\boltdm-extension.crx"
   WriteRegStr HKLM "${EXTKEY}\${EXTID}" "version" "${EXTVER}"
   !insertmacro AddAllowlist HKLM "${POLICYKEY}"
+  !insertmacro AddForcelist HKLM "${POLICYKEY}"
   SetRegView 32
 !macroend
 
@@ -169,12 +189,13 @@ Section "BoltDM" SecApp
   ; Close a running BoltDM so its exe can be replaced (upgrade path).
   DetailPrint "Closing any running BoltDM..."
   nsExec::ExecToLog 'taskkill /IM BoltDM.exe /F'
+  nsExec::ExecToLog 'taskkill /IM aria2c.exe /F'
   Sleep 800
 
   DetailPrint "Installing BoltDM ${APPVERSION}..."
-  File "..\package-v230\BoltDM.exe"
-  File "..\package-v230\FIRST-RUN-v230.md"
-  Rename "$INSTDIR\FIRST-RUN-v230.md" "$INSTDIR\FIRST-RUN.md"
+  File "..\package-v231\BoltDM.exe"
+  File "..\package-v231\FIRST-RUN-v231.md"
+  Rename "$INSTDIR\FIRST-RUN-v231.md" "$INSTDIR\FIRST-RUN.md"
 
   DetailPrint "Creating shortcuts..."
   CreateDirectory "$SMPROGRAMS\BoltDM"
@@ -201,6 +222,15 @@ Section "Browser extension (Chrome, Brave, Edge, Opera, Vivaldi, Arc)" SecExt
   SetOutPath "$INSTDIR\extension"
   DetailPrint "Installing browser extension ${EXTVER}..."
   File "boltdm-extension.crx"
+  ; Local update manifest so ExtensionInstallForcelist can force-install
+  ; the bundled CRX (#35: external-extension entry alone was ignored).
+  FileOpen $3 "$INSTDIR\extension\update.xml" w
+  FileWrite $3 "<?xml version='1.0' encoding='UTF-8'?>$\r$\n"
+  FileWrite $3 "<gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>$\r$\n"
+  FileWrite $3 "<app appid='${EXTID}'>$\r$\n"
+  FileWrite $3 "<updatecheck codebase='file:///$INSTDIR/extension/boltdm-extension.crx' version='${EXTVER}' />$\r$\n"
+  FileWrite $3 "</app>$\r$\n</gupdate>$\r$\n"
+  FileClose $3
   ; Each browser offers/installs the extension on next start; the
   ; allowlist policy keeps the off-store extension enabled (not greyed
   ; out). Restart the browser once after setup.

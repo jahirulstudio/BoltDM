@@ -46,8 +46,12 @@ func allowedOrigin(origin string) bool {
 	if origin == "" || origin == "http://127.0.0.1:16800" || origin == "http://localhost:16800" {
 		return true
 	}
-	id := extensionOriginID(origin)
-	return id != "" && isPairedExtensionID(id)
+	// Any extension origin may reach the handshake; the per-session
+	// token (only served to extension/manager origins) is the gate.
+	// Pinning one ID broke unpacked installs with a different ID
+	// (v2.3.0 #35/#36: extension present but "offline").
+	return strings.HasPrefix(origin, "chrome-extension://") ||
+		strings.HasPrefix(origin, "moz-extension://")
 }
 
 // validateDownloadURL blocks SSRF-style targets: loopback, private,

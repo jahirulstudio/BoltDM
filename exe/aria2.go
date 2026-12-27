@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -110,6 +111,17 @@ func startAria2() {
 		return
 	}
 
+	// If a stale aria2c from a previous version still holds the RPC
+	// port (old secret -> RPC never responds, #36), move to a free port.
+	if ln, err := net.Listen("tcp", fmt.Sprintf("%s:%d", host, rpcPort)); err != nil {
+		if ln2, err2 := net.Listen("tcp", host+":0"); err2 == nil {
+			rpcPort = ln2.Addr().(*net.TCPAddr).Port
+			ln2.Close()
+			log.Printf("aria2 RPC port busy; using %d instead", rpcPort)
+		}
+	} else {
+		ln.Close()
+	}
 	s := getSettings()
 	connections := strconv.Itoa(s.Connections)
 	args := []string{

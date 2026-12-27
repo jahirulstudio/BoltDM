@@ -1,4 +1,4 @@
-// BoltDM — toolbar popup (extension v0.5.0)
+// BoltDM — toolbar popup (extension v0.5.1)
 // #14 settings integration: extension prefs (default quality, duplicate
 // behaviour, notifications, copied-link prompt) live in chrome.storage
 // and work offline; app settings (folder/connections/concurrent) are
