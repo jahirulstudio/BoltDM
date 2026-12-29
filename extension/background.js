@@ -792,7 +792,19 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 // BoltDM shows its own complete popup; hide Chrome's download bubble/shelf
 // so no duplicate Chrome completed notification appears.
-try { chrome.downloads.setUiOptions({ enabled: false }).catch(() => {}); } catch (_) {}
+function hideChromeDownloadUi() {
+  try { chrome.downloads.setUiOptions({ enabled: false }).catch(() => {}); } catch (_) {}
+}
+hideChromeDownloadUi();
+chrome.runtime.onInstalled.addListener(hideChromeDownloadUi);
+chrome.runtime.onStartup.addListener(hideChromeDownloadUi);
+// Erase any Chrome-side completed item instantly so Chrome's own
+// "download complete" bubble never shows; BoltDM popup replaces it.
+chrome.downloads.onChanged.addListener((delta) => {
+  if (delta.state && delta.state.current === "complete") {
+    chrome.downloads.erase({ id: delta.id }).catch(() => {});
+  }
+});
 
 chrome.downloads.onCreated.addListener(async (download) => {
   try {
