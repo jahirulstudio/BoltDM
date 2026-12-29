@@ -33,7 +33,7 @@ const (
 	port    = 16800
 	rpcPortDefault = 16801
 	uiURL   = "http://127.0.0.1:16800/"
-	version = "2.4.3"
+	version = "2.5.0"
 )
 
 // rpcPort may move if a stale aria2c from a previous version still
@@ -219,20 +219,10 @@ func hostFolderName(rawURL string) string {
 }
 
 func categoryDirFor(baseDir, filename, contentType string, isVideo bool, pageURL string) string {
-	s := getSettings()
-	if s.FoldersBySite {
-		if site := hostFolderName(pageURL); site != "" {
-			baseDir = filepath.Join(baseDir, site)
-			ensureDir(baseDir)
-		}
-	}
-	if !s.Categories {
-		return baseDir
-	}
-	cat := categoryFor(filename, contentType, isVideo)
-	dir := filepath.Join(baseDir, cat)
-	ensureDir(dir)
-	return dir
+	// Flat selected folder only (Jahirul 29 Dec 2026): no category
+	// folders, no per-site folders.
+	ensureDir(baseDir)
+	return baseDir
 }
 
 func ensureDir(dir string) bool {
@@ -246,7 +236,7 @@ func ensureDir(dir string) bool {
 func defaultSettings() settings {
 	return settings{
 		DownloadDir: defaultDownloadDir(), Connections: 16, MaxConcurrent: 3,
-		Categories: true, Notifications: true, NotificationSound: true,
+		Categories: false, Notifications: true, NotificationSound: true,
 		DuplicateBehavior: "ask", DefenderScan: true,
 		ScheduleStart: "00:00", ScheduleStop: "23:59",
 		BrowserExtensions: map[string]bool{},

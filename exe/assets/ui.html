@@ -83,7 +83,7 @@ html[data-theme="light"]{
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
-  margin:0; font-family:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  margin:0;font-size:13.5px; font-family:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   color:var(--ink); background:var(--page-grad); min-height:100vh;
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   -webkit-font-smoothing:antialiased; transition:color .35s ease;
@@ -92,7 +92,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
   transition:transform .18s cubic-bezier(.34,1.4,.64,1),background .18s ease,filter .18s ease}
 button:active{transform:scale(.97)}
 input,textarea{font:inherit;color:inherit}
-.wrap{max-width:1280px;margin:0 auto;padding:34px 22px 54px}
+.wrap{max-width:980px;margin:0 auto;padding:12px 12px 20px}
 
 /* ---------- glass material: rim light + refraction band + float shadow ---------- */
 .glass{
@@ -110,7 +110,7 @@ input,textarea{font:inherit;color:inherit}
 
 /* ---------- glass window ---------- */
 .window{
-  border-radius:32px;overflow:hidden;background:var(--win-grad);
+  border-radius:20px;overflow:hidden;background:var(--win-grad);
   border:1px solid var(--stroke);
   box-shadow:var(--shadow),inset 0 1px 0 var(--rim),inset 1px 0 0 var(--rim-soft),inset -1px 0 0 var(--rim-soft),inset 0 0 0 1px var(--refract);
   position:relative;
@@ -121,16 +121,16 @@ input,textarea{font:inherit;color:inherit}
 }
 
 /* manager header */
-.m-head{position:relative;z-index:999;display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--stroke-soft);
+.m-head{position:relative;z-index:999;display:flex;align-items:center;gap:14px;padding:10px 14px;border-bottom:1px solid var(--stroke-soft);
   background:var(--glass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
-  box-shadow:inset 0 1px 0 var(--rim);position:relative;z-index:2}
-.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(160deg,#2c2c2e,#000000);flex:none;
+  box-shadow:inset 0 1px 0 var(--rim)}
+.logo{width:32px;height:32px;border-radius:12px;background:linear-gradient(160deg,#2c2c2e,#000000);flex:none;
   display:grid;place-items:center;position:relative;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.10),0 6px 16px rgba(0,0,0,.35)}
 .logo b{color:#fff;font-size:20px;font-weight:750;letter-spacing:-.02em;transform:translateX(-3px)}
 .logo svg{position:absolute;right:5px;bottom:5px;width:12px;height:12px;color:var(--cyan)}
 .brand{line-height:1.15;min-width:0}
-.brand strong{font-size:17px;font-weight:700;letter-spacing:-.01em;display:block}
+.brand strong{font-size:15px;font-weight:700;letter-spacing:-.01em;display:block}
 .brand span{font-size:11.5px;color:var(--muted);font-weight:550}
 .head-speed{margin-left:auto;text-align:right;line-height:1.15}
 .head-speed strong{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
@@ -139,10 +139,10 @@ input,textarea{font:inherit;color:inherit}
 .win-dots i{width:11px;height:11px;border-radius:50%;background:rgba(120,120,128,.45);box-shadow:inset 0 1px 1px rgba(255,255,255,.6)}
 
 /* toolbar */
-.m-tools{padding:16px 20px 4px;position:relative;z-index:2}
+.m-tools{padding:10px 14px 2px;position:relative;z-index:2}
 .add-row{display:flex;gap:10px}
 .field{
-  flex:1;display:flex;align-items:center;gap:9px;padding:0 16px;border-radius:999px;min-height:44px;min-width:0;
+  flex:1;display:flex;align-items:center;gap:9px;padding:0 16px;border-radius:999px;min-height:36px;min-width:0;
   background:var(--glass);border:1px solid var(--stroke);
   box-shadow:inset 0 1px 0 var(--rim-soft),inset 0 2px 8px var(--refract);
   backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
@@ -151,7 +151,7 @@ input,textarea{font:inherit;color:inherit}
 .field input{flex:1;min-width:0;background:none;border:0;outline:0;font-size:14px;color:var(--ink)}
 .field input::placeholder{color:var(--faint)}
 .btn-primary{
-  padding:0 22px;border-radius:999px;font-weight:650;font-size:14px;color:#fff;min-height:44px;flex:none;
+  padding:0 18px;border-radius:999px;font-weight:650;font-size:13px;color:#fff;min-height:36px;flex:none;
   background:linear-gradient(180deg,rgba(var(--accent-rgb),.92),rgba(var(--accent-rgb),.82));
   border:1px solid rgba(255,255,255,.35);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.12),0 10px 24px rgba(var(--accent-rgb),.35);
@@ -451,7 +451,7 @@ body{background:var(--page-grad);padding:22px 16px 40px;min-height:100vh}
 .credit-links a:hover{text-decoration:underline}
 button:disabled{opacity:.5;cursor:default}
 
-/* ================= v2.4.3: dedicated app window =================
+/* ================= v2.5.0: dedicated app window =================
    Edge-to-edge (#1, #13): the manager IS the window. No page padding,
    no rounded card floating on a backdrop, no card-in-card rows/tiles.
    Dark glass stays on the header, nav and pill controls; content sits
@@ -505,7 +505,7 @@ button:active{transform:scale(.97)}
 .row{transition:background .2s ease}
 
 /* downloads page: flat list, no cards */
-.m-tools{padding:14px 18px 2px}
+.m-tools{padding:10px 14px 2px}
 .batch-panel{border:0;border-radius:0;padding:10px 0 2px;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .batch-panel textarea{min-height:84px}
 .batch-count{font-size:12.5px;color:var(--muted)}
@@ -649,7 +649,7 @@ button:active{transform:scale(.97)}
       <div class="logo" aria-hidden="true"><b>B</b>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
       </div>
-      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.4.3</span></span></div>
+      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.5.0</span></span></div>
       <div class="head-stats" aria-label="Live download statistics">
         <div class="hstat active"><strong id="statActive">0</strong><span>Active</span></div>
         <div class="hstat"><strong id="totalSpeed">0 B/s</strong><span>Total speed</span></div>
@@ -705,19 +705,6 @@ button:active{transform:scale(.97)}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input id="searchInput" type="text" placeholder="Search history…" autocomplete="off" spellcheck="false" aria-label="Search download history">
         </label>
-      </div>
-      <div class="cat-row" role="group" aria-label="Filter by category">
-        <span class="cat-label">Category</span>
-        <button class="chip on" type="button" data-category="">All</button>
-        <button class="chip" type="button" data-category="Video">Video</button>
-        <button class="chip" type="button" data-category="Music">Music</button>
-        <button class="chip" type="button" data-category="Images">Images</button>
-        <button class="chip" type="button" data-category="Documents">Documents</button>
-        <button class="chip" type="button" data-category="Compressed">Compressed</button>
-        <button class="chip" type="button" data-category="Programs">Programs</button>
-        <button class="chip" type="button" data-category="Design">Design</button>
-        <button class="chip" type="button" data-category="Fonts">Fonts</button>
-        <button class="chip" type="button" data-category="Others">Others</button>
       </div>
       <div id="message" class="message"></div>
     </div>
@@ -872,7 +859,7 @@ button:active{transform:scale(.97)}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
           </div>
           <div>
-            <h2>BoltDM <span id="aboutVersion">v2.4.3</span></h2>
+            <h2>BoltDM <span id="aboutVersion">v2.5.0</span></h2>
             <p>Developed by Jahirul Islam (Jahirul Studio)</p>
           </div>
         </div>
@@ -901,7 +888,7 @@ button:active{transform:scale(.97)}
       </div>
     </section>
 
-    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.4.3</p>
+    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.5.0</p>
   </div>
 </div>
 <script>
@@ -1149,11 +1136,11 @@ el('updateCheckBtn').addEventListener('click', function () {
   el('settingsHint').textContent = 'Checking for updates…';
   postJson('/api/update-check', {}).then(function (data) {
     var latest = data.latestVersion || data.version || '';
-    if (data.updateAvailable || (latest && latest !== '2.4.3')) {
+    if (data.updateAvailable || (latest && latest !== '2.5.0')) {
       el('settingsHint').textContent = 'BoltDM ' + (latest ? 'v' + String(latest).replace(/^v/, '') : 'update') +
         ' is available.' + ((data.releaseUrl || data.url) ? ' ' + (data.releaseUrl || data.url) : '');
     } else {
-      el('settingsHint').textContent = 'BoltDM v2.4.3 is up to date.';
+      el('settingsHint').textContent = 'BoltDM v2.5.0 is up to date.';
     }
   }).catch(function (err) {
     el('settingsHint').textContent = err.status === 404
@@ -1568,7 +1555,7 @@ function renderDownloads(downloads) {
       '<div class="row-main">' +
         '<div class="row-top"><span class="fname" title="' + esc(d.name || '') + '">' +
           esc(d.name || 'download') + '</span>' +
-          '<span class="cat-tag">' + esc(categoryOf(d)) + '</span>' +
+          
           '<span class="pct">' + (connecting ? 'Connecting…' : Math.floor(pct) + '%') + '</span></div>' +
         '<div class="' + liquidCls + '">' +
           '<div class="liquid-fill" style="width:' + pct.toFixed(1) + '%;--glow:' + vars.glow +
