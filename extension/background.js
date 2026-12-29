@@ -122,7 +122,19 @@ function getPostData(url) {
 }
 
 function getRequestContext(url) {
-  const entry = requestContext.get(url);
+  let entry = requestContext.get(url);
+  if (!entry) {
+    // Redirect chain: finalUrl differs from the captured request URL.
+    // Fall back to the freshest context for the same host.
+    try {
+      const host = new URL(url).host;
+      let best = null;
+      for (const [u, e] of requestContext) {
+        try { if (new URL(u).host === host && (!best || e.ts > best.ts)) best = e; } catch (_) {}
+      }
+      if (best && Date.now() - best.ts < 60000) entry = best;
+    } catch (_) {}
+  }
   if (!entry) return null;
   if (Date.now() - entry.ts > CONTEXT_TTL_MS) {
     requestContext.delete(url);
@@ -366,10 +378,10 @@ function capturedHeaders(url) {
   return out;
 }
 
-async function handoffToApp({ url, referer, filename, force, postData }) {
+async function handoffToApp({ url, referer, filename, force, postData, headers }) {
   const cookies = await gatherCookies(url);
   const payload = { url, userAgent: navigator.userAgent };
-  const hdrs = capturedHeaders(url);
+  const hdrs = headers && headers.length ? headers : capturedHeaders(url);
   if (hdrs.length) payload.headers = hdrs;
   if (cookies) payload.cookies = cookies;
   if (referer) payload.referer = referer;
@@ -482,15 +494,16 @@ async function skipConfirmEnabled() {
 // Start a captured file download, either through the confirmation popup
 // (IDM default) or immediately when the user turned confirmation off.
 // The progress popup opens either way.
-async function startCapturedDownload({ url, referer, filename, postData, knownSize, knownMime }) {
+async function startCapturedDownload({ url, referer, filename, postData, knownSize, knownMime, headers }) {
+  const hdrs = headers && headers.length ? headers : capturedHeaders(url);
   const pd = postData || getPostData(url);
   if (await skipConfirmEnabled()) {
-    const result = await handoffToApp({ url, referer, filename, postData: pd });
-    const token = newPending({ kind: "file", url, referer, filename, gid: result && result.gid, postData: pd, knownSize: knownSize || 0, knownMime: knownMime || "" });
+    const result = await handoffToApp({ url, referer, filename, postData: pd, headers: hdrs });
+    const token = newPending({ kind: "file", url, referer, filename, gid: result && result.gid, postData: pd, headers: hdrs, knownSize: knownSize || 0, knownMime: knownMime || "" });
     await openDownloadPopup(token).catch(() => {});
     return result;
   }
-  const token = newPending({ kind: "file", url, referer, filename, gid: "", postData: pd, knownSize: knownSize || 0, knownMime: knownMime || "" });
+  const token = newPending({ kind: "file", url, referer, filename, gid: "", postData: pd, headers: hdrs, knownSize: knownSize || 0, knownMime: knownMime || "" });
   await openDownloadPopup(token);
   return { pending: true };
 }
@@ -800,7 +813,7 @@ chrome.downloads.onCreated.addListener(async (download) => {
     try { await chrome.downloads.erase({ id }); } catch (_) {}
 
     const payload = {
-      url, referer, filename,
+      url, referer, filename, headers: capturedHeaders(url),
       knownSize: download.fileSize > 0 ? download.fileSize : 0,
       knownMime: download.mime || "",
     };
@@ -1174,7 +1187,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           return;
         }
         const cookies = await gatherCookies(pending.url);
-        const data = await postJsonToApp("/api/probe", { url: pending.url, cookies, referer: pending.referer || "", userAgent: navigator.userAgent, headers: capturedHeaders(pending.url) });
+        const data = await postJsonToApp("/api/probe", { url: pending.url, cookies, referer: pending.referer || "", userAgent: navigator.userAgent, headers: pending.headers && pending.headers.length ? pending.headers : capturedHeaders(pending.url) });
         sendResponse({ ok: true, size: data.size, filename: data.filename, contentType: data.contentType, downloadDir: data.downloadDir });
         return;
       }
@@ -1191,6 +1204,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           filename: msg.filename || pending.filename || "",
           force: !!msg.force,
           postData: pending.postData || "",
+          headers: pending.headers || [],
         });
         if (result && result.duplicate) {
           sendResponse({ ok: false, duplicate: true, gid: result.gid, name: result.name, error: result.error });
