@@ -354,9 +354,23 @@ async function postAdd(payload) {
  * fallback (re-download), because only the caller knows whether a browser
  * download was already cancelled.
  */
+function capturedHeaders(url) {
+  const ctx = getRequestContext(url);
+  if (!ctx || !Array.isArray(ctx.requestHeaders)) return [];
+  const skip = new Set(["host","content-length","connection","accept-encoding","cookie","user-agent","referer"]);
+  const out = [];
+  for (const h of ctx.requestHeaders) {
+    if (!h.name || skip.has(h.name.toLowerCase()) || h.name.startsWith(":")) continue;
+    if (h.value) out.push(`${h.name}: ${h.value}`);
+  }
+  return out;
+}
+
 async function handoffToApp({ url, referer, filename, force, postData }) {
   const cookies = await gatherCookies(url);
   const payload = { url, userAgent: navigator.userAgent };
+  const hdrs = capturedHeaders(url);
+  if (hdrs.length) payload.headers = hdrs;
   if (cookies) payload.cookies = cookies;
   if (referer) payload.referer = referer;
   if (filename) payload.filename = filename;
@@ -750,6 +764,10 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     processOfflineQueue().catch(() => {});
   }
 });
+
+// BoltDM shows its own complete popup; hide Chrome's download bubble/shelf
+// so no duplicate Chrome completed notification appears.
+try { chrome.downloads.setUiOptions({ enabled: false }); } catch (_) {}
 
 chrome.downloads.onCreated.addListener(async (download) => {
   try {
@@ -1156,7 +1174,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           return;
         }
         const cookies = await gatherCookies(pending.url);
-        const data = await postJsonToApp("/api/probe", { url: pending.url, cookies, referer: pending.referer || "", userAgent: navigator.userAgent });
+        const data = await postJsonToApp("/api/probe", { url: pending.url, cookies, referer: pending.referer || "", userAgent: navigator.userAgent, headers: capturedHeaders(pending.url) });
         sendResponse({ ok: true, size: data.size, filename: data.filename, contentType: data.contentType, downloadDir: data.downloadDir });
         return;
       }

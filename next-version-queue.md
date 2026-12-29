@@ -222,3 +222,12 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Fixes #37-45: installer reverted original light NSIS (#45/#37), 3-dot menu opaque+stacking (#38), extension folder+CRX in pack with guided Load unpacked (Chrome blocks off-store auto-install; no Web Store) (#39), merging latch at 99% final stream (#40), progress popup font reduced (#41), cancel-first capture, no double Save As; offline queues (#42), filename selection excludes extension (#43), newest first (#44). Extension 0.6.0.
 - Setup 70,561,112 B sha256 76713fa9...48b7 Drive 1JtsPx0_SVCZ771bcBadzokngPP2bFe2m. Zip 70,473,026 B sha256 9916aa14...7893 Drive 1RcvdAxrfxN-Nq2FUZttJjcFNfAs7qZh6.
 - Tests: go test pass, vet linux+windows pass, node --check pass, signatures verify. Live Windows test his.
+
+- Packaging rule (Jahirul 28 Dec 2026): zip contains ONLY extension from now on.
+- Bug notes per version separate list, numbering restart each version for Jahirul report. GitHub issue numbers are total history.
+- Guide only at public release, not for Jahirul/Mainul.
+
+## v2.4.1 hotfix shipped 29 Dec 2026
+- Fixes #46-50: double Download button dedupe, FB feed permalink broaden, Chrome download UI/notification off, captured request headers forwarded (PDF 403), 3-dot menu z-index/overlap. Animation transitions smoother (menu/page/buttons). Extension 0.6.1.
+- Setup 70,562,192 B sha256 342485f5...226a Drive id 1ItxyYznWTsCBWEUpXPF9XK5fXE_sZgTg. Zip extension-only 143,921 B sha256 c6eed388...647 Drive id 1N8mblNhJa6toFl9WRVb7P-hZts-KKsoQ.
+- Tests: go test pass, vet linux+windows pass, node --check pass.

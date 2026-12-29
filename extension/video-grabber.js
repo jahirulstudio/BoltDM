@@ -20,7 +20,7 @@
 
   const DIRECT_EXT = /\.(mp4|webm|mkv|mov|m4v|mp3|m4a|ogg|wav)(\?|#|$)/i;
   const SOCIAL_HOST = /(^|\.)(facebook\.com|instagram\.com|threads\.net|threads\.com|x\.com|twitter\.com|tiktok\.com)$/i;
-  const PERMALINK_RE = /\/(videos?|reel|reels|watch|p|status|photo)\b|[?&]v=/i;
+  const PERMALINK_RE = /\/(videos?|reel|reels|watch|p|status|photo|share\/v|groups\/[^/]+\/permalink)\b|[?&](v|video_id)=/i;
 
   function send(msg) {
     return new Promise((resolve) => {
@@ -155,6 +155,15 @@
   }
 
   function attach(video) {
+    // Dedupe: SPA feeds stack duplicate <video> nodes at the same rect;
+    // only one Download button per visible video area.
+    const vr = video.getBoundingClientRect();
+    for (const [other, rec] of attached) {
+      if (other === video || !rec.wrap.isConnected) continue;
+      const or = other.getBoundingClientRect();
+      if (Math.abs(or.left - vr.left) < 24 && Math.abs(or.top - vr.top) < 24 &&
+          Math.abs(or.width - vr.width) < 40) return;
+    }
     if (attached.has(video)) {
       const rec = attached.get(video);
       if (rec.wrap.isConnected) return;
@@ -240,6 +249,11 @@
   }
 
   function scan() {
+    // Remove orphan wraps left by SPA re-renders (double button source).
+    const known = new Set([...attached.values()].map((r) => r.wrap));
+    document.querySelectorAll("[data-jdm-wrap]").forEach((w) => {
+      if (!known.has(w)) w.remove();
+    });
     document.querySelectorAll("video").forEach(attach);
   }
 
