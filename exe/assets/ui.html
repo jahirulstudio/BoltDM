@@ -451,7 +451,7 @@ body{background:var(--page-grad);padding:22px 16px 40px;min-height:100vh}
 .credit-links a:hover{text-decoration:underline}
 button:disabled{opacity:.5;cursor:default}
 
-/* ================= v2.4.2: dedicated app window =================
+/* ================= v2.4.3: dedicated app window =================
    Edge-to-edge (#1, #13): the manager IS the window. No page padding,
    no rounded card floating on a backdrop, no card-in-card rows/tiles.
    Dark glass stays on the header, nav and pill controls; content sits
@@ -649,7 +649,7 @@ button:active{transform:scale(.97)}
       <div class="logo" aria-hidden="true"><b>B</b>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
       </div>
-      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.4.2</span></span></div>
+      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.4.3</span></span></div>
       <div class="head-stats" aria-label="Live download statistics">
         <div class="hstat active"><strong id="statActive">0</strong><span>Active</span></div>
         <div class="hstat"><strong id="totalSpeed">0 B/s</strong><span>Total speed</span></div>
@@ -872,7 +872,7 @@ button:active{transform:scale(.97)}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
           </div>
           <div>
-            <h2>BoltDM <span id="aboutVersion">v2.4.2</span></h2>
+            <h2>BoltDM <span id="aboutVersion">v2.4.3</span></h2>
             <p>Developed by Jahirul Islam (Jahirul Studio)</p>
           </div>
         </div>
@@ -901,7 +901,7 @@ button:active{transform:scale(.97)}
       </div>
     </section>
 
-    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.4.2</p>
+    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.4.3</p>
   </div>
 </div>
 <script>
@@ -1149,11 +1149,11 @@ el('updateCheckBtn').addEventListener('click', function () {
   el('settingsHint').textContent = 'Checking for updates…';
   postJson('/api/update-check', {}).then(function (data) {
     var latest = data.latestVersion || data.version || '';
-    if (data.updateAvailable || (latest && latest !== '2.4.2')) {
+    if (data.updateAvailable || (latest && latest !== '2.4.3')) {
       el('settingsHint').textContent = 'BoltDM ' + (latest ? 'v' + String(latest).replace(/^v/, '') : 'update') +
         ' is available.' + ((data.releaseUrl || data.url) ? ' ' + (data.releaseUrl || data.url) : '');
     } else {
-      el('settingsHint').textContent = 'BoltDM v2.4.2 is up to date.';
+      el('settingsHint').textContent = 'BoltDM v2.4.3 is up to date.';
     }
   }).catch(function (err) {
     el('settingsHint').textContent = err.status === 404

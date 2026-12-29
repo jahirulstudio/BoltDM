@@ -234,3 +234,6 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 
 ## v2.4.2 hotfix shipped 29 Dec 2026
 - Fix downloads.ui permission missing (setUiOptions error in extension). Extension 0.6.2.
+
+## v2.4.3 final pack shipped 29 Dec 2026
+- Extension 0.6.3 headers fix packed into Setup. SmartScreen #51 and PDF 403 #49 awaiting retest.
