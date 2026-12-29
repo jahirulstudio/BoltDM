@@ -332,9 +332,21 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 async function gatherCookies(url) {
   try {
-    const cookies = await chrome.cookies.getAll({ url });
-    if (!cookies || cookies.length === 0) return "";
-    return cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+    const seen = new Map();
+    const add = (list) => { for (const c of list || []) seen.set(c.name, c.value); };
+    add(await chrome.cookies.getAll({ url }));
+    // Cloudflare clearance (cf_clearance) often sits on the parent
+    // domain (e.g. bmcollege.gov.bd) while the file is on a subdomain
+    // (colfiles.bmcollege.gov.bd); getAll({url}) can miss it.
+    try {
+      const host = new URL(url).hostname;
+      const parts = host.split(".");
+      for (let i = 1; i < parts.length - 1; i++) {
+        add(await chrome.cookies.getAll({ domain: parts.slice(i).join(".") }));
+      }
+    } catch (_) {}
+    if (!seen.size) return "";
+    return [...seen].map(([n, v]) => `${n}=${v}`).join("; ");
   } catch (_) {
     return "";
   }
