@@ -185,10 +185,11 @@
       if (cs.position === "static") container.style.position = "relative";
     }
 
+    // Always fixed on body: page stacking contexts (Pinterest Save
+    // button etc.) can trap an in-container button below page UI
+    // no matter its z-index.
     const wrap = makeEl("div",
-      (social
-        ? "position:fixed;top:10px;left:10px;"
-        : "position:absolute;top:12px;right:12px;") +
+      "position:fixed;top:10px;left:10px;" +
       "z-index:2147483647;pointer-events:auto;font-family:'Instrument Sans',-apple-system,'Segoe UI',Arial,sans-serif;");
     wrap.dataset.jdmWrap = "1";
 
@@ -238,9 +239,9 @@
     });
 
     wrap.appendChild(btn);
-    (social ? document.body : container).appendChild(wrap);
-    attached.set(video, { wrap, btn, fixed: social });
-    if (social) positionFixed(video, wrap);
+    document.body.appendChild(wrap);
+    attached.set(video, { wrap, btn, fixed: true });
+    positionFixed(video, wrap);
 
     // Warm the quality list only where the URL is a real video page
     // (never for every feed item — that would spam the app).
