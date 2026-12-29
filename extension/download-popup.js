@@ -336,7 +336,8 @@ function showProgress(initialGid, nameHint) {
       setTimeout(() => showComplete(d, gid, startedAt, startBytes), 650);
     } else if (d.status === "error" && !finished) {
       errorTicks += 1;
-      if (errorTicks < 9) {
+      const retryable = /403|416|range|no uri/i.test(d.errorMessage || "");
+      if (errorTicks < (retryable ? 45 : 9)) {
         statusline.textContent = "Connection problem. Retrying…";
         return;
       }
