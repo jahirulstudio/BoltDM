@@ -240,3 +240,7 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 
 ## v2.5.0 shipped 29 Dec 2026
 - Category folders removed, flat selected folder. Categories UI removed, filters All/Downloading/Paused/Complete/Error only. Manager compact laptop size. Extension 0.6.6 (403 retry wait, Chrome completed popup erase, parent-domain cookies).
+
+## Continue from here (Jahirul 29 Dec 2026 night)
+- Extension 0.6.7: download button fixed on body above page Save buttons (#55). Not yet in a Setup; next version pack must include 0.6.7+ and continue from this state, no rollback.
+- Open: #49 PDF 403 retest, #51 SmartScreen, #55 button test.
