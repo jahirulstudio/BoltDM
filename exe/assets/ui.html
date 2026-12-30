@@ -1136,7 +1136,7 @@ el('updateCheckBtn').addEventListener('click', function () {
   var btn = el('updateCheckBtn');
   btn.disabled = true;
   el('settingsHint').textContent = 'Checking for updates…';
-  postJson('/api/update-check', {}).then(function (data) {
+  postJson('/api/update/check', {}).then(function (data) {
     var latest = data.latestVersion || data.version || '';
     if (data.updateAvailable || (latest && latest !== '2.5.1')) {
       el('settingsHint').textContent = 'BoltDM ' + (latest ? 'v' + String(latest).replace(/^v/, '') : 'update') +
