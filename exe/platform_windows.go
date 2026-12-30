@@ -139,6 +139,9 @@ func findBrowserApp() (string, []string) {
 }
 
 func openUI() {
+	if openNativeWindow() {
+		return
+	}
 	if browser, args := findBrowserApp(); browser != "" {
 		cmd := exec.Command(browser, args...)
 		hideConsole(cmd)
