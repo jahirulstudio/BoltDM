@@ -259,3 +259,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Remove B logo icon from update popups (no need, Jahirul 30 Dec 2026). Popup glass less transparent.
 - Delete footer layer below Developed by line entirely (negative space layer), Jahirul 30 Dec 2026.
 - Fixed window size like IDM, no fullscreen/maximize. Measure and set fixed pixels.
+- Manager fixed to download-popup size, everything compact inside like IDM, Apple glass retained. No fullscreen.
