@@ -261,3 +261,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Fixed window size like IDM, no fullscreen/maximize. Measure and set fixed pixels.
 - Manager fixed to download-popup size, everything compact inside like IDM, Apple glass retained. No fullscreen.
 - Stable release: publish BoltDM on Microsoft Store (free, Store signs, no SmartScreen warning). Polar support also at stable.
+- Torrent support required for public release (Jahirul 30 Dec 2026, reverses earlier no-torrent).
