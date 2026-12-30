@@ -268,3 +268,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Remove maximize button: only minimize + close. Chrome app window cannot do this; needs native window wrapper.
 - Download folder: click to change with folder picker, not text typing.
 - Remove Check for updates from Settings (already in 3-dot menu).
+- Settings needs back/close option to return to manager without closing app.
