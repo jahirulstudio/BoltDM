@@ -281,3 +281,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Settings Back button beside Save settings at bottom, not header.
 - Study IDM every option placement before next build.
 - Manager header bottom colour blend cut, fix.
+- Video merging size grows beyond total (18GB/20GB), percent stuck 99.9.
