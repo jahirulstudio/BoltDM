@@ -265,3 +265,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Next version ALL gaps: torrent, site grabber, speed limiter, queue management, shutdown after download, ZIP preview, Firefox/Edge extension.
 - Store plan later when paid plan: Microsoft Store app + Chrome Web Store extension ($5). Not now, cost limitation.
 - Release channels (30 Dec 2026): Alpha = Jahirul test only, never GitHub. Beta = Mainul test + GitHub. Stable later.
+- Remove maximize button: only minimize + close. Chrome app window cannot do this; needs native window wrapper.
