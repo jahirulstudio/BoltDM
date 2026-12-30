@@ -151,7 +151,7 @@ async function initPrefs() {
 }
 
 openButton.addEventListener("click", () => {
-  chrome.tabs.create({ url: `${API_BASE}/` });
+  fetch(`${API_BASE}/api/open-manager`, {method:"POST"});
 });
 
 initToggle();

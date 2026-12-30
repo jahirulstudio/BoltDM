@@ -139,22 +139,7 @@ func findBrowserApp() (string, []string) {
 }
 
 func openUI() {
-	if openNativeWindow() {
-		return
-	}
-	if browser, args := findBrowserApp(); browser != "" {
-		cmd := exec.Command(browser, args...)
-		hideConsole(cmd)
-		if err := cmd.Start(); err == nil {
-			return
-		} else {
-			log.Printf("browser app window failed, falling back: %v", err)
-		}
-	}
-	// No Chromium browser found: default-browser tab fallback.
-	cmd := exec.Command("rundll32", "url.dll,FileProtocolHandler", uiURL)
-	hideConsole(cmd)
-	_ = cmd.Start()
+	openNativeWindow()
 }
 
 // killProcessTree stops a process and its children (yt-dlp spawns aria2c

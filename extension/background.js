@@ -997,7 +997,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     try {
       await pendingReady;
       if (msg.type === "jdm-open-manager") {
-        await chrome.tabs.create({ url: `${API_BASE}/` });
+        await fetch(`${API_BASE}/api/open-manager`, {method:"POST"});
         sendResponse({ ok: true });
         return;
       }
