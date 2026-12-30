@@ -256,3 +256,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - APPROVED 30 Dec 2026: two compact Liquid Glass popup cards (latest-version Congratulations/Finish; update-available with What's new + Bug fix changelog, Update now/Not now) for next version. Neutral glass, no blue wash.
 - Blank space below manager: 3rd feedback, must actually remove in next version.
 - Update flow (30 Dec 2026): app downloads update itself (no browser tab), then installer runs automatically after download, IDM style, permission first.
+- Remove B logo icon from update popups (no need, Jahirul 30 Dec 2026). Popup glass less transparent.
