@@ -258,3 +258,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Update flow (30 Dec 2026): app downloads update itself (no browser tab), then installer runs automatically after download, IDM style, permission first.
 - Remove B logo icon from update popups (no need, Jahirul 30 Dec 2026). Popup glass less transparent.
 - Delete footer layer below Developed by line entirely (negative space layer), Jahirul 30 Dec 2026.
+- Fixed window size like IDM, no fullscreen/maximize. Measure and set fixed pixels.
