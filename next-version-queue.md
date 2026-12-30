@@ -271,3 +271,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Settings needs back/close option to return to manager without closing app.
 - Time picker dropdown white/unreadable in dark UI, fix styling.
 - Schedule saved text in accent colour so user notices.
+- Latest-version Congratulations popup not showing on update check in Alpha, fix.
