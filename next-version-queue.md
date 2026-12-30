@@ -253,3 +253,5 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 
 ## v2.5.2 shipped 30 Dec 2026 (public beta)
 - Blank space fix (window 900x640), Check for updates in 3-dot menu, auto update notification Update now/Not now, update-check endpoint fixed.
+- APPROVED 30 Dec 2026: two compact Liquid Glass popup cards (latest-version Congratulations/Finish; update-available with What's new + Bug fix changelog, Update now/Not now) for next version. Neutral glass, no blue wash.
+- Blank space below manager: 3rd feedback, must actually remove in next version.
