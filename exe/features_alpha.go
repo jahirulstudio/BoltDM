@@ -56,3 +56,9 @@ func handleUpdateInstall(w http.ResponseWriter, r *http.Request) {
 	if err := cmd.Start(); err != nil { sendError(w, 500, "Installer could not start."); return }
 	sendJSON(w, 200, map[string]any{"ok": true})
 }
+
+func handleFolderPick(w http.ResponseWriter, r *http.Request) {
+	cmd := exec.Command("powershell", "-NoProfile", "-Command", "Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.FolderBrowserDialog; if($d.ShowDialog() -eq 'OK'){$d.SelectedPath}")
+	out, _ := cmd.Output()
+	sendJSON(w, 200, map[string]any{"ok": true, "path": strings.TrimSpace(string(out))})
+}

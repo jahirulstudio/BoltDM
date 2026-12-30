@@ -143,6 +143,7 @@ func openUI() {
 		cmd := exec.Command(browser, args...)
 		hideConsole(cmd)
 		if err := cmd.Start(); err == nil {
+			go fixWindowStyle()
 			return
 		} else {
 			log.Printf("browser app window failed, falling back: %v", err)
