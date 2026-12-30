@@ -277,3 +277,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Check for updates popup still not showing.
 - Setup installer required, portable exe not acceptable.
 - Installer must not show extract/log details like other apps.
+- Download folder Change button beside path, same row.
