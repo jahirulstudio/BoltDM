@@ -83,7 +83,7 @@ html[data-theme="light"]{
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
-  margin:0;font-size:13.5px; font-family:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  margin:0;font-size:12.5px;zoom:.88; font-family:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   color:var(--ink); background:var(--page-grad); min-height:100vh;
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   -webkit-font-smoothing:antialiased; transition:color .35s ease;
@@ -92,7 +92,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
   transition:transform .18s cubic-bezier(.34,1.4,.64,1),background .18s ease,filter .18s ease}
 button:active{transform:scale(.97)}
 input,textarea{font:inherit;color:inherit}
-.wrap{max-width:980px;margin:0 auto;padding:12px 12px 20px}
+.wrap{max-width:860px;margin:0 auto;padding:8px 10px 14px}
 
 /* ---------- glass material: rim light + refraction band + float shadow ---------- */
 .glass{
@@ -451,7 +451,7 @@ body{background:var(--page-grad);padding:22px 16px 40px;min-height:100vh}
 .credit-links a:hover{text-decoration:underline}
 button:disabled{opacity:.5;cursor:default}
 
-/* ================= v2.5.0: dedicated app window =================
+/* ================= v2.5.1: dedicated app window =================
    Edge-to-edge (#1, #13): the manager IS the window. No page padding,
    no rounded card floating on a backdrop, no card-in-card rows/tiles.
    Dark glass stays on the header, nav and pill controls; content sits
@@ -567,10 +567,12 @@ button:active{transform:scale(.97)}
 .panel-actions{display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}
 .panel-actions .hint{font-size:12px;color:var(--faint);flex:1;min-width:200px;line-height:1.5}
 .btn-soft{
+  color:var(--ink);text-decoration:none;
   padding:0 18px;border-radius:999px;font-weight:650;font-size:13.5px;min-height:40px;
   background:var(--glass);border:1px solid var(--stroke);
   box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--refract);
 }
+a.btn-soft:visited{color:var(--ink)}
 .btn-soft:hover{background:var(--glass-strong)}
 
 /* scheduler */
@@ -649,7 +651,7 @@ button:active{transform:scale(.97)}
       <div class="logo" aria-hidden="true"><b>B</b>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
       </div>
-      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.5.0</span></span></div>
+      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.5.1</span></span></div>
       <div class="head-stats" aria-label="Live download statistics">
         <div class="hstat active"><strong id="statActive">0</strong><span>Active</span></div>
         <div class="hstat"><strong id="totalSpeed">0 B/s</strong><span>Total speed</span></div>
@@ -859,7 +861,7 @@ button:active{transform:scale(.97)}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
           </div>
           <div>
-            <h2>BoltDM <span id="aboutVersion">v2.5.0</span></h2>
+            <h2>BoltDM <span id="aboutVersion">v2.5.1</span></h2>
             <p>Developed by Jahirul Islam (Jahirul Studio)</p>
           </div>
         </div>
@@ -888,7 +890,7 @@ button:active{transform:scale(.97)}
       </div>
     </section>
 
-    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.5.0</p>
+    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.5.1</p>
   </div>
 </div>
 <script>
@@ -1136,11 +1138,11 @@ el('updateCheckBtn').addEventListener('click', function () {
   el('settingsHint').textContent = 'Checking for updates…';
   postJson('/api/update-check', {}).then(function (data) {
     var latest = data.latestVersion || data.version || '';
-    if (data.updateAvailable || (latest && latest !== '2.5.0')) {
+    if (data.updateAvailable || (latest && latest !== '2.5.1')) {
       el('settingsHint').textContent = 'BoltDM ' + (latest ? 'v' + String(latest).replace(/^v/, '') : 'update') +
         ' is available.' + ((data.releaseUrl || data.url) ? ' ' + (data.releaseUrl || data.url) : '');
     } else {
-      el('settingsHint').textContent = 'BoltDM v2.5.0 is up to date.';
+      el('settingsHint').textContent = 'BoltDM v2.5.1 is up to date.';
     }
   }).catch(function (err) {
     el('settingsHint').textContent = err.status === 404

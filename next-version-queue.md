@@ -244,3 +244,6 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 ## Continue from here (Jahirul 29 Dec 2026 night)
 - Extension 0.6.7: download button fixed on body above page Save buttons (#55). Not yet in a Setup; next version pack must include 0.6.7+ and continue from this state, no rollback.
 - Open: #49 PDF 403 retest, #51 SmartScreen, #55 button test.
+
+## v2.5.1 shipped 30 Dec 2026
+- Link button contrast fix, manager more compact (zoom .88, max-width 860), extension 0.6.7 button-above-page included.
