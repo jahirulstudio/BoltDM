@@ -272,3 +272,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Time picker dropdown white/unreadable in dark UI, fix styling.
 - Schedule saved text in accent colour so user notices.
 - Latest-version Congratulations popup not showing on update check in Alpha, fix.
+- v2.6.1 Alpha: manager hangs, fullscreen still possible, window fix failed.
