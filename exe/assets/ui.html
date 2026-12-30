@@ -451,7 +451,7 @@ body{background:var(--page-grad);padding:22px 16px 40px;min-height:100vh}
 .credit-links a:hover{text-decoration:underline}
 button:disabled{opacity:.5;cursor:default}
 
-/* ================= v2.6.3 Alpha: dedicated app window =================
+/* ================= v2.6.4 Alpha: dedicated app window =================
    Edge-to-edge (#1, #13): the manager IS the window. No page padding,
    no rounded card floating on a backdrop, no card-in-card rows/tiles.
    Dark glass stays on the header, nav and pill controls; content sits
@@ -552,7 +552,7 @@ button:active{transform:scale(.97)}
   padding:9px 13px;font-size:13px;color:var(--ink);outline:0;min-height:40px;
   box-shadow:inset 0 1px 0 var(--rim-soft);
 }
-.text-in:focus,.num-in:focus,.sel-in:focus,.time-in:focus{border-color:var(--accent)}
+.text-in:focus,.num-in:focus,.sel-in:focus,.time-in:focus{border-color:var(--accent)} input[type=time]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.9}
 .text-in{width:min(380px,100%)}
 .num-in{width:84px}
 .sel-in{appearance:none;padding-right:30px;
@@ -650,7 +650,7 @@ a.btn-soft:visited{color:var(--ink)}
   <div class="window">
     <div class="m-head">
       <div class="logo" aria-hidden="true"><svg viewBox="0 0 128 128" style="position:static;width:100%;height:100%"><rect x="4" y="4" width="120" height="120" rx="24" fill="#111827"/><rect x="56" y="26" width="16" height="44" fill="#fff"/><polygon points="34,62 94,62 64,96" fill="#fff"/><rect x="34" y="100" width="60" height="8" rx="4" fill="#fff"/></svg></div>
-      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.6.3 Alpha</span></span></div>
+      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.6.4 Alpha</span></span></div>
       <div class="head-stats" aria-label="Live download statistics">
         <div class="hstat active"><strong id="statActive">0</strong><span>Active</span></div>
         <div class="hstat"><strong id="totalSpeed">0 B/s</strong><span>Total speed</span></div>
@@ -889,7 +889,7 @@ a.btn-soft:visited{color:var(--ink)}
         <div class="about-hero">
           <div class="logo" aria-hidden="true"><svg viewBox="0 0 128 128" style="position:static;width:100%;height:100%"><rect x="4" y="4" width="120" height="120" rx="24" fill="#111827"/><rect x="56" y="26" width="16" height="44" fill="#fff"/><polygon points="34,62 94,62 64,96" fill="#fff"/><rect x="34" y="100" width="60" height="8" rx="4" fill="#fff"/></svg></div>
           <div>
-            <h2>BoltDM <span id="aboutVersion">v2.6.3 Alpha</span></h2>
+            <h2>BoltDM <span id="aboutVersion">v2.6.4 Alpha</span></h2>
             <p>Developed by Jahirul Islam (Jahirul Studio)</p>
           </div>
         </div>
@@ -918,7 +918,7 @@ a.btn-soft:visited{color:var(--ink)}
       </div>
     </section>
 
-    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.6.3 Alpha</p>
+    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.6.4 Alpha</p>
   </div>
 </div>
 <script>
@@ -1191,12 +1191,12 @@ el('updateCheckBtn').addEventListener('click', function () {
   el('settingsHint').textContent = 'Checking for updates…';
   postJson('/api/update/check', {}).then(function (data) {
     var latest = data.latestVersion || data.version || '';
-    if (data.updateAvailable || (latest && latest !== '2.6.3 Alpha')) {
+    if (data.updateAvailable) {
       el('settingsHint').textContent = 'BoltDM ' + (latest ? 'v' + String(latest).replace(/^v/, '') : 'update') + ' is available.';
       var setup = (data.assets || []).filter(function (a) { return /Setup.*\.exe$/i.test(a.name); })[0];
       showUpdateBanner(latest, setup ? setup.url : data.releaseUrl, data.notes);
     } else {
-      el('settingsHint').textContent = 'BoltDM v2.6.3 Alpha is up to date.';
+      el('settingsHint').textContent = 'BoltDM v2.6.4 Alpha is up to date.';
       el('latestModal').hidden = false;
     }
   }).catch(function (err) {
