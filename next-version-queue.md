@@ -263,3 +263,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Stable release: publish BoltDM on Microsoft Store (free, Store signs, no SmartScreen warning). Polar support also at stable.
 - Torrent support required for public release (Jahirul 30 Dec 2026, reverses earlier no-torrent).
 - Next version ALL gaps: torrent, site grabber, speed limiter, queue management, shutdown after download, ZIP preview, Firefox/Edge extension.
+- Store plan later when paid plan: Microsoft Store app + Chrome Web Store extension ($5). Not now, cost limitation.
