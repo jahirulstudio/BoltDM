@@ -1,36 +1,31 @@
-# Jahirul Download Manager
+# BoltDM
 
-নিজের ব্যবহারের জন্য বানানো ছোট download manager। IDM-এর মতো segmented fast download, browser থেকে delay ছাড়া link ধরা, আর pause/resume। বাড়তি option নেই, শুধু download।
+A fast download manager for Windows: segmented downloads, instant browser link capture, pause and resume, video download, and a clean glass interface.
 
-A small personal download manager: fast segmented downloads, instant browser link capture with no delay, pause and resume. Nothing else.
+## Download
 
-## চালানো / Run
+Get the latest Beta from [Releases](https://github.com/jahirulstudio/BoltDM/releases). Each release includes the Setup installer and the Chrome extension zip.
 
-1. Zip টা unzip করুন। / Unzip the package.
-2. `start.bat` double-click করুন। Browser-এ manager খুলে যাবে। / Double-click `start.bat`. The manager opens in your browser.
-3. Chrome-এ extension বসান: address bar-এ `chrome://extensions` লিখুন, ডানদিকে **Developer mode** on করুন, **Load unpacked** চেপে এই folder-এর ভেতরের `extension` folder টা select করুন। / Install the extension: open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, select the `extension` folder inside this package.
+## Install
 
-ব্যস। এরপর Chrome-এ যেকোনো download-এ click করলেই manager ধরে নেবে, browser নিজে download শুরু করবে না। Manager বন্ধ থাকলে download Chrome দিয়েই হবে, কিছু হারাবে না।
+1. Run the Setup installer.
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the extension folder the installer opens for you.
+3. Click any download in Chrome. BoltDM takes over instantly. If BoltDM is not running, Chrome downloads normally.
 
-Done. After that, clicking any download in Chrome hands it to the manager instantly. If the manager is not running, Chrome downloads normally. Nothing is lost.
+## Features
 
-## ব্যবহার / Use
+- Segmented multi-connection downloads with pause and resume
+- Browser capture with a download popup before saving
+- Video download button on supported pages
+- Batch add, clipboard watch, scheduler
+- Download history and search
+- Update popup with changelog. Updates install only with your permission.
 
-- Link paste করে **Add** চাপলেও download শুরু হবে। / Paste a link and press **Add** to download manually.
-- প্রতিটা download-এ Pause, Resume, Remove আছে। / Each download has Pause, Resume, Remove.
-- Download folder আর connection সংখ্যা (1–32) উপরের settings row থেকে বদলানো যায়। Connection বেশি মানে segmented speed বেশি। / Change the download folder and connection count (1–32) in the settings row. More connections means faster segmented downloads.
-- বন্ধ করতে **Shutdown** button বা `stop.bat`। / Stop with the **Shutdown** button or `stop.bat`.
-- Extension-এর icon-এ click করলে status দেখা যাবে, আর interception on/off করা যাবে। / Click the extension icon for status and the interception on/off toggle.
+## Feedback
 
-## ভেতরে যা আছে / Inside
+Telegram: [@jahirulstudio](https://t.me/jahirulstudio)
+Issues: [GitHub Issues](https://github.com/jahirulstudio/BoltDM/issues)
 
-- `aria2c.exe` — aria2 download engine (open source, GPL; license: `aria2-LICENSE.txt`)
-- `node.exe` — Node.js runtime (license: `node-LICENSE.txt`), কিছু install করা লাগে না / nothing to install
-- `server.js`, `ui.html` — manager app, শুধু নিজের PC-তে চলে (127.0.0.1), বাইরে কোনো data পাঠায় না / runs only on your PC, sends no data anywhere
-- `extension/` — Chrome extension
+## Developer
 
-## সীমা / Limits
-
-- Video grabber নেই। YouTube জাতীয় streaming video ধরবে না, সরাসরি file download ধরবে। / No video grabber. It captures direct file downloads, not streaming video.
-- খুব ছোট file হলে browser শেষ করে ফেলতে পারে ধরার আগেই, তখন file দুই জায়গায় থাকতে পারে। / A very small file may finish in Chrome before capture; it can then exist twice.
-- Login করা site-এর download-এ cookie পাঠানো হয়, তবু কিছু site-এ কাজ নাও করতে পারে। / Cookies are forwarded for logged-in sites, but a few sites may still refuse.
+Jahirul Islam, Jahirul Studio.
