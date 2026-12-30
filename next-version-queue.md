@@ -283,3 +283,5 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Manager header bottom colour blend cut, fix.
 - Video merging size grows beyond total (18GB/20GB), percent stuck 99.9.
 - Download folder: icon only instead of Change text, beside path.
+- Native title bar white, must be dark like app.
+- Bottom colour blend two colours visible, fix.
