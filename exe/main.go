@@ -33,7 +33,7 @@ const (
 	port    = 16800
 	rpcPortDefault = 16801
 	uiURL   = "http://127.0.0.1:16800/"
-	version = "2.5.7"
+	version = "2.6.0"
 )
 
 // rpcPort may move if a stale aria2c from a previous version still

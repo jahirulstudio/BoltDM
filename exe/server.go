@@ -24,6 +24,8 @@ func routes() http.Handler {
 	mux.HandleFunc("/api/settings", handleSettings)
 	mux.HandleFunc("/api/add", handleAdd)
 	mux.HandleFunc("/api/add-batch", handleAddBatch)
+	mux.HandleFunc("/api/site-grab", handleSiteGrab)
+	mux.HandleFunc("/api/update/install", handleUpdateInstall)
 	mux.HandleFunc("/api/pause-all", handlePauseAll)
 	mux.HandleFunc("/api/resume-all", handleResumeAll)
 	mux.HandleFunc("/api/archive/list", handleArchiveList)

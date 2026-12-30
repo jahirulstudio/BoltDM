@@ -451,7 +451,7 @@ body{background:var(--page-grad);padding:22px 16px 40px;min-height:100vh}
 .credit-links a:hover{text-decoration:underline}
 button:disabled{opacity:.5;cursor:default}
 
-/* ================= v2.5.7: dedicated app window =================
+/* ================= v2.6.0 Alpha: dedicated app window =================
    Edge-to-edge (#1, #13): the manager IS the window. No page padding,
    no rounded card floating on a backdrop, no card-in-card rows/tiles.
    Dark glass stays on the header, nav and pill controls; content sits
@@ -642,7 +642,7 @@ a.btn-soft:visited{color:var(--ink)}
   .clip-row{margin-left:0}
   .hstat.active{display:none}
 }
-[hidden]{display:none!important}body{display:flex;flex-direction:column;min-height:100dvh}.wrap{display:flex;flex-direction:column}.list-card{flex:1;display:flex;flex-direction:column}#emptyMsg{margin:auto;text-align:center}.wrap{flex:1;width:100%}.credit{margin-top:auto}
+[hidden]{display:none!important}body{display:flex;flex-direction:column;min-height:100dvh}.wrap{display:flex;flex-direction:column}.list-card{flex:1;display:flex;flex-direction:column}#emptyMsg{margin:auto;text-align:center}.wrap{flex:1;width:100%;max-width:900px}.credit{margin-top:auto}
 </style>
 </head>
 <body>
@@ -652,7 +652,7 @@ a.btn-soft:visited{color:var(--ink)}
       <div class="logo" aria-hidden="true"><b>B</b>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
       </div>
-      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.5.7</span></span></div>
+      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.6.0 Alpha</span></span></div>
       <div class="head-stats" aria-label="Live download statistics">
         <div class="hstat active"><strong id="statActive">0</strong><span>Active</span></div>
         <div class="hstat"><strong id="totalSpeed">0 B/s</strong><span>Total speed</span></div>
@@ -713,7 +713,7 @@ a.btn-soft:visited{color:var(--ink)}
       <div id="message" class="message"></div>
       <style>
 .glass-modal{position:fixed;inset:0;background:rgba(10,12,16,.55);backdrop-filter:blur(6px);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px}
-.glass-card{width:min(430px,100%);background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.07));backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);border:1px solid rgba(255,255,255,.35);border-radius:28px;padding:20px;text-align:center;color:#fff;box-shadow:0 24px 55px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.55)}
+.glass-card{width:min(430px,100%);background:linear-gradient(180deg,rgba(38,42,50,.92),rgba(24,27,33,.94));backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);border:1px solid rgba(255,255,255,.35);border-radius:28px;padding:20px;text-align:center;color:#fff;box-shadow:0 24px 55px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.55)}
 .glass-logo{width:36px;height:36px;margin:0 auto 10px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.10));border:1px solid rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800}
 .glass-card h2{margin:0 0 5px;font-size:17px;letter-spacing:-.02em}
 .glass-card p{margin:0;color:rgba(255,255,255,.8);font-size:13px;line-height:1.5}
@@ -725,7 +725,6 @@ a.btn-soft:visited{color:var(--ink)}
 </style>
 <div id="updateModal" class="glass-modal" hidden>
   <div class="glass-card">
-    <div class="glass-logo">B&#8595;</div>
     <h2 id="updateModalTitle"></h2>
     <p>A new version is ready. Update now, or keep using this version.</p>
     <div class="glass-notes" id="updateModalNotes"></div>
@@ -737,7 +736,6 @@ a.btn-soft:visited{color:var(--ink)}
 </div>
 <div id="latestModal" class="glass-modal" hidden>
   <div class="glass-card">
-    <div class="glass-logo">B&#8595;</div>
     <h2>Congratulations!</h2>
     <p>You already have the latest version. No update is available.</p>
     <div class="glass-row"><button type="button" class="glass-btn glass-primary" id="latestFinishBtn">Finish</button></div>
@@ -825,7 +823,8 @@ a.btn-soft:visited{color:var(--ink)}
           <div class="set-row">
             <div class="set-main"><strong>Simultaneous downloads</strong><small>How many downloads run at the same time. The rest wait in queue.</small></div>
             <div class="set-ctl"><input class="num-in" id="maxConcurrent" type="number" min="1" max="10" step="1" aria-label="Simultaneous downloads"></div>
-          </div>
+          </div><div class="set-row"><div class="set-info"><strong>Speed limit (KB/s, 0 = unlimited)</strong></div><div class="set-ctl"><input class="num-in" id="speedLimit" type="number" min="0" step="50"></div></div>
+<div class="set-row"><div class="set-info"><strong>Site Grabber</strong><span>Paste a page URL, collect file links</span></div><div class="set-ctl"><input class="num-in" id="grabUrl" type="text" placeholder="https://site/page" style="width:180px"><button type="button" class="btn-soft" id="grabBtn">Grab</button></div></div>
           <div class="set-row">
             <div class="set-main"><strong>Notifications and sound</strong><small>Notify when a download finishes or fails, with or without a sound.</small></div>
             <div class="set-ctl">
@@ -894,7 +893,7 @@ a.btn-soft:visited{color:var(--ink)}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
           </div>
           <div>
-            <h2>BoltDM <span id="aboutVersion">v2.5.7</span></h2>
+            <h2>BoltDM <span id="aboutVersion">v2.6.0 Alpha</span></h2>
             <p>Developed by Jahirul Islam (Jahirul Studio)</p>
           </div>
         </div>
@@ -923,7 +922,7 @@ a.btn-soft:visited{color:var(--ink)}
       </div>
     </section>
 
-    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.5.7</p>
+    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.6.0 Alpha</p>
   </div>
 </div>
 <script>
@@ -1069,7 +1068,7 @@ document.querySelectorAll('#browserGrid .switch[data-browser]').forEach(function
 function applySettings(data) {
   if (!data) return;
   if (data.downloadDir !== undefined) el('downloadDir').value = data.downloadDir || '';
-  if (data.maxConcurrent !== undefined) el('maxConcurrent').value = data.maxConcurrent || 3;
+  if (data.maxConcurrent !== undefined) el('maxConcurrent').value = data.maxConcurrent || 3; if (data.speedLimitKBps !== undefined) el('speedLimit').value = data.speedLimitKBps || 0;
   if (data.connections !== undefined) settings.connections = data.connections;
   if (data.categories !== undefined) settings.categories = !!data.categories;
   if (data.foldersBySite !== undefined) settings.foldersBySite = !!data.foldersBySite;
@@ -1116,7 +1115,7 @@ function settingsPayload() {
   var quality = el('videoQuality').value;
   return {
     downloadDir: el('downloadDir').value.trim(),
-    maxConcurrent: parseInt(el('maxConcurrent').value, 10) || 3,
+    maxConcurrent: parseInt(el('maxConcurrent').value, 10) || 3, speedLimitKBps: parseInt(el('speedLimit').value, 10) || 0,
     notifications: switchElOn(el('notifSwitch')),
     notificationSound: switchElOn(el('soundSwitch')),
     autostart: switchElOn(el('autoSwitch')),
@@ -1172,8 +1171,9 @@ function showUpdateBanner(latest, url, notes) {
   el('updateModalNotes').textContent = notes || '';
   el('updateModal').hidden = false;
 }
-el('updateNowBtn').addEventListener('click', function () { window.open(updateReleaseUrl, '_blank'); });
+el('updateNowBtn').addEventListener('click', function () { el('updateNowBtn').textContent='Downloading…'; postJson('/api/update/install',{url:updateReleaseUrl}).then(function(){el('updateModal').hidden=true;}).catch(function(){window.open(updateReleaseUrl,'_blank');}); });
 el('updateLaterBtn').addEventListener('click', function () { el('updateModal').hidden = true; });
+el('grabBtn').addEventListener('click', function(){ postJson('/api/site-grab',{url:el('grabUrl').value}).then(function(d){ (d.links||[]).forEach(function(u){ postJson('/api/add',{url:u}); }); toast('Grabbed '+(d.count||0)+' links','success'); }).catch(function(e){ toast('Grab failed','error'); }); });
 el('latestFinishBtn').addEventListener('click', function () { el('latestModal').hidden = true; });
 function autoUpdateCheck() {
   postJson('/api/update/check', {}).then(function (data) {
@@ -1193,12 +1193,12 @@ el('updateCheckBtn').addEventListener('click', function () {
   el('settingsHint').textContent = 'Checking for updates…';
   postJson('/api/update/check', {}).then(function (data) {
     var latest = data.latestVersion || data.version || '';
-    if (data.updateAvailable || (latest && latest !== '2.5.7')) {
+    if (data.updateAvailable || (latest && latest !== '2.6.0 Alpha')) {
       el('settingsHint').textContent = 'BoltDM ' + (latest ? 'v' + String(latest).replace(/^v/, '') : 'update') + ' is available.';
       var setup = (data.assets || []).filter(function (a) { return /Setup.*\.exe$/i.test(a.name); })[0];
       showUpdateBanner(latest, setup ? setup.url : data.releaseUrl, data.notes);
     } else {
-      el('settingsHint').textContent = 'BoltDM v2.5.7 is up to date.';
+      el('settingsHint').textContent = 'BoltDM v2.6.0 Alpha is up to date.';
       el('latestModal').hidden = false;
     }
   }).catch(function (err) {

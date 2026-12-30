@@ -58,6 +58,9 @@ func allowedOrigin(origin string) bool {
 // link-local and unspecified addresses, so a crafted link cannot make
 // BoltDM probe the local network.
 func validateDownloadURL(raw string) error {
+	if strings.HasPrefix(strings.TrimSpace(raw), "magnet:?") {
+		return nil
+	}
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Host == "" {
 		return fmt.Errorf("invalid download URL")
