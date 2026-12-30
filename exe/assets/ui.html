@@ -451,7 +451,7 @@ body{background:var(--page-grad);padding:22px 16px 40px;min-height:100vh}
 .credit-links a:hover{text-decoration:underline}
 button:disabled{opacity:.5;cursor:default}
 
-/* ================= v2.5.6: dedicated app window =================
+/* ================= v2.5.7: dedicated app window =================
    Edge-to-edge (#1, #13): the manager IS the window. No page padding,
    no rounded card floating on a backdrop, no card-in-card rows/tiles.
    Dark glass stays on the header, nav and pill controls; content sits
@@ -642,7 +642,7 @@ a.btn-soft:visited{color:var(--ink)}
   .clip-row{margin-left:0}
   .hstat.active{display:none}
 }
-[hidden]{display:none!important}body{display:flex;flex-direction:column;min-height:100dvh}.wrap{flex:1;width:100%}.credit{margin-top:auto}
+[hidden]{display:none!important}body{display:flex;flex-direction:column;min-height:100dvh}.wrap{display:flex;flex-direction:column}.list-card{flex:1;display:flex;flex-direction:column}#emptyMsg{margin:auto;text-align:center}.wrap{flex:1;width:100%}.credit{margin-top:auto}
 </style>
 </head>
 <body>
@@ -652,7 +652,7 @@ a.btn-soft:visited{color:var(--ink)}
       <div class="logo" aria-hidden="true"><b>B</b>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
       </div>
-      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.5.6</span></span></div>
+      <div class="brand"><strong>BoltDM</strong><span>Download Manager · <span id="appVersion">v2.5.7</span></span></div>
       <div class="head-stats" aria-label="Live download statistics">
         <div class="hstat active"><strong id="statActive">0</strong><span>Active</span></div>
         <div class="hstat"><strong id="totalSpeed">0 B/s</strong><span>Total speed</span></div>
@@ -711,17 +711,38 @@ a.btn-soft:visited{color:var(--ink)}
         </label>
       </div>
       <div id="message" class="message"></div>
-      <div id="updateModal" hidden style="position:fixed;inset:0;background:rgba(2,8,20,.72);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px">
-        <div style="max-width:520px;width:100%;background:#0d1b2e;border:1px solid var(--stroke-soft);border-radius:20px;padding:24px;box-shadow:0 30px 80px rgba(0,0,0,.6)">
-          <h2 id="updateModalTitle" style="margin:0 0 6px;font-size:20px"></h2>
-          <p style="margin:0 0 14px;color:var(--muted);font-size:13.5px">A new version is ready. Update now, or keep using this version.</p>
-          <pre id="updateModalNotes" style="white-space:pre-wrap;font:inherit;font-size:13.5px;line-height:1.55;background:rgba(255,255,255,.05);border-radius:12px;padding:14px;max-height:300px;overflow:auto;margin:0 0 18px"></pre>
-          <div style="display:flex;gap:10px;justify-content:flex-end">
-            <button type="button" class="btn-soft" id="updateLaterBtn">Not now</button>
-            <button type="button" class="btn-primary" id="updateNowBtn">Update now</button>
-          </div>
-        </div>
-      </div>
+      <style>
+.glass-modal{position:fixed;inset:0;background:rgba(10,12,16,.55);backdrop-filter:blur(6px);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px}
+.glass-card{width:min(430px,100%);background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.07));backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);border:1px solid rgba(255,255,255,.35);border-radius:28px;padding:20px;text-align:center;color:#fff;box-shadow:0 24px 55px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.55)}
+.glass-logo{width:36px;height:36px;margin:0 auto 10px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.10));border:1px solid rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800}
+.glass-card h2{margin:0 0 5px;font-size:17px;letter-spacing:-.02em}
+.glass-card p{margin:0;color:rgba(255,255,255,.8);font-size:13px;line-height:1.5}
+.glass-notes{text-align:left;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:11px 13px;margin:13px 0 0;font-size:12.5px;line-height:1.55;white-space:pre-wrap;max-height:260px;overflow:auto}
+.glass-row{display:flex;gap:9px;justify-content:center;margin-top:16px}
+.glass-btn{border-radius:999px;padding:9px 24px;font-weight:650;font-size:13.5px;cursor:pointer}
+.glass-primary{background:rgba(255,255,255,.94);color:#111;border:1px solid rgba(255,255,255,.7)}
+.glass-ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35)}
+</style>
+<div id="updateModal" class="glass-modal" hidden>
+  <div class="glass-card">
+    <div class="glass-logo">B&#8595;</div>
+    <h2 id="updateModalTitle"></h2>
+    <p>A new version is ready. Update now, or keep using this version.</p>
+    <div class="glass-notes" id="updateModalNotes"></div>
+    <div class="glass-row">
+      <button type="button" class="glass-btn glass-ghost" id="updateLaterBtn">Not now</button>
+      <button type="button" class="glass-btn glass-primary" id="updateNowBtn">Update now</button>
+    </div>
+  </div>
+</div>
+<div id="latestModal" class="glass-modal" hidden>
+  <div class="glass-card">
+    <div class="glass-logo">B&#8595;</div>
+    <h2>Congratulations!</h2>
+    <p>You already have the latest version. No update is available.</p>
+    <div class="glass-row"><button type="button" class="glass-btn glass-primary" id="latestFinishBtn">Finish</button></div>
+  </div>
+</div>
 
     <div class="rows" id="rows"></div>
     <p class="empty" id="emptyMsg">Nothing here.</p>
@@ -873,7 +894,7 @@ a.btn-soft:visited{color:var(--ink)}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6"/></svg>
           </div>
           <div>
-            <h2>BoltDM <span id="aboutVersion">v2.5.6</span></h2>
+            <h2>BoltDM <span id="aboutVersion">v2.5.7</span></h2>
             <p>Developed by Jahirul Islam (Jahirul Studio)</p>
           </div>
         </div>
@@ -902,7 +923,7 @@ a.btn-soft:visited{color:var(--ink)}
       </div>
     </section>
 
-    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.5.6</p>
+    <p class="credit">Developed by Jahirul Islam (Jahirul Studio) · BoltDM v2.5.7</p>
   </div>
 </div>
 <script>
@@ -1153,6 +1174,7 @@ function showUpdateBanner(latest, url, notes) {
 }
 el('updateNowBtn').addEventListener('click', function () { window.open(updateReleaseUrl, '_blank'); });
 el('updateLaterBtn').addEventListener('click', function () { el('updateModal').hidden = true; });
+el('latestFinishBtn').addEventListener('click', function () { el('latestModal').hidden = true; });
 function autoUpdateCheck() {
   postJson('/api/update/check', {}).then(function (data) {
     if (data.updateAvailable) {
@@ -1171,11 +1193,13 @@ el('updateCheckBtn').addEventListener('click', function () {
   el('settingsHint').textContent = 'Checking for updates…';
   postJson('/api/update/check', {}).then(function (data) {
     var latest = data.latestVersion || data.version || '';
-    if (data.updateAvailable || (latest && latest !== '2.5.6')) {
-      el('settingsHint').textContent = 'BoltDM ' + (latest ? 'v' + String(latest).replace(/^v/, '') : 'update') +
-        ' is available.' + ((data.releaseUrl || data.url) ? ' ' + (data.releaseUrl || data.url) : '');
+    if (data.updateAvailable || (latest && latest !== '2.5.7')) {
+      el('settingsHint').textContent = 'BoltDM ' + (latest ? 'v' + String(latest).replace(/^v/, '') : 'update') + ' is available.';
+      var setup = (data.assets || []).filter(function (a) { return /Setup.*\.exe$/i.test(a.name); })[0];
+      showUpdateBanner(latest, setup ? setup.url : data.releaseUrl, data.notes);
     } else {
-      el('settingsHint').textContent = 'BoltDM v2.5.6 is up to date.';
+      el('settingsHint').textContent = 'BoltDM v2.5.7 is up to date.';
+      el('latestModal').hidden = false;
     }
   }).catch(function (err) {
     el('settingsHint').textContent = err.status === 404
