@@ -257,3 +257,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Blank space below manager: 3rd feedback, must actually remove in next version.
 - Update flow (30 Dec 2026): app downloads update itself (no browser tab), then installer runs automatically after download, IDM style, permission first.
 - Remove B logo icon from update popups (no need, Jahirul 30 Dec 2026). Popup glass less transparent.
+- Delete footer layer below Developed by line entirely (negative space layer), Jahirul 30 Dec 2026.
