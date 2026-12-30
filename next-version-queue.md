@@ -250,3 +250,6 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Next version: Check for updates into 3-dot menu (Jahirul 30 Dec 2026).
 - Next version bug: manager huge blank space below list, empty state far down (30 Dec 2026).
 - Stable release: support via Polar (BD payout, guest card checkout), not Buy Me a Coffee (no BD payout). Jahirul 30 Dec 2026.
+
+## v2.5.2 shipped 30 Dec 2026 (public beta)
+- Blank space fix (window 900x640), Check for updates in 3-dot menu, auto update notification Update now/Not now, update-check endpoint fixed.

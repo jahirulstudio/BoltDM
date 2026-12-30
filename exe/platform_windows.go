@@ -128,7 +128,7 @@ func findBrowserApp() (string, []string) {
 			return exe, []string{
 				"--app=" + uiURL,
 				"--user-data-dir=" + profile,
-				"--window-size=980,780",
+				"--window-size=900,640",
 				"--no-first-run",
 				"--no-default-browser-check",
 				"--disable-extensions",
