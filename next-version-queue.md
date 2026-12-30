@@ -248,3 +248,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 ## v2.5.1 shipped 30 Dec 2026
 - Link button contrast fix, manager more compact (zoom .88, max-width 860), extension 0.6.7 button-above-page included.
 - Next version: Check for updates into 3-dot menu (Jahirul 30 Dec 2026).
+- Next version bug: manager huge blank space below list, empty state far down (30 Dec 2026).
