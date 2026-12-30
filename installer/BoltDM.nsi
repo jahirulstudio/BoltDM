@@ -1,4 +1,4 @@
-; BoltDM installer v2.6.7 — Next, Next, Finish.
+; BoltDM installer v2.6.8 — Next, Next, Finish.
 ; Per-user install (no admin prompt). Build: makensis BoltDM.nsi
 ; APPVERSION / EXTVER / EXTID may be overridden at build time
 ; (makensis /DAPPVERSION=x.y.z ...), defaults below are the v2.3 release.
@@ -23,10 +23,10 @@
 !define APPNAME "BoltDM"
 !define COMPANY "Jahirul Studio"
 !ifndef APPVERSION
-  !define APPVERSION "2.6.7"
+  !define APPVERSION "2.6.8"
 !endif
 !ifndef EXTVER
-  !define EXTVER "0.7.4"
+  !define EXTVER "0.7.5"
 !endif
 !ifndef EXTID
   !define EXTID "ohldboliageoknhjodjbaedcgppdhpam"
@@ -188,9 +188,9 @@ Section "BoltDM" SecApp
   Sleep 800
 
   DetailPrint "Installing BoltDM ${APPVERSION}..."
-  File "..\package-v267\BoltDM.exe"
-  File "..\package-v267\FIRST-RUN-v267.md"
-  Rename "$INSTDIR\FIRST-RUN-v267.md" "$INSTDIR\FIRST-RUN.md"
+  File "..\package-v268\BoltDM.exe"
+  File "..\package-v268\FIRST-RUN-v268.md"
+  Rename "$INSTDIR\FIRST-RUN-v268.md" "$INSTDIR\FIRST-RUN.md"
 
   DetailPrint "Creating shortcuts..."
   CreateDirectory "$SMPROGRAMS\BoltDM"

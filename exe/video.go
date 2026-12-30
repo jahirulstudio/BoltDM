@@ -1107,7 +1107,7 @@ func applyProgress(job *videoJob, streamPct float64, speedBps int64, eta *int64,
 		// stream (the video) and started the next (the audio).
 		// Bank the finished stream's bytes so the overall count
 		// keeps growing instead of resetting.
-		if n < job.lastStreamDownloaded {
+		if n < job.lastStreamDownloaded/2 && job.lastStreamDownloaded > 0 {
 			banked := job.lastStreamTotal
 			if job.lastStreamDownloaded > banked {
 				banked = job.lastStreamDownloaded
