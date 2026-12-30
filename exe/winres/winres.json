@@ -8,7 +8,7 @@
     "#1": {
       "0000": {
         "manifest": {
-          "identity": {"name": "JahirulDM", "version": "2.6.4.0"},
+          "identity": {"name": "JahirulDM", "version": "2.6.5.0"},
           "description": "BoltDM",
           "minimum-os": "win10",
           "execution-level": "as invoker",
@@ -21,17 +21,17 @@
   "RT_VERSION": {
     "#1": {
       "0000": {
-        "fixed": {"file_version": "2.6.4.0", "product_version": "2.6.4.0"},
+        "fixed": {"file_version": "2.6.5.0", "product_version": "2.6.5.0"},
         "info": {
           "0409": {
             "CompanyName": "Jahirul Studio",
             "FileDescription": "BoltDM",
-            "FileVersion": "2.6.4.0",
+            "FileVersion": "2.6.5.0",
             "InternalName": "JahirulDM",
             "LegalCopyright": "Copyright Jahirul Islam",
             "OriginalFilename": "BoltDM.exe",
             "ProductName": "BoltDM",
-            "ProductVersion": "2.6.4.0"
+            "ProductVersion": "2.6.5.0"
           }
         }
       }
