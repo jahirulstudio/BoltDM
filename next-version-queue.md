@@ -273,3 +273,6 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Schedule saved text in accent colour so user notices.
 - Latest-version Congratulations popup not showing on update check in Alpha, fix.
 - v2.6.1 Alpha: manager hangs, fullscreen still possible, window fix failed.
+- Scheduler time icon black/invisible, must be white/accent.
+- Check for updates popup still not showing.
+- Setup installer required, portable exe not acceptable.
