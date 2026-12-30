@@ -72,7 +72,7 @@ VIAddVersionKey "LegalCopyright" "Copyright Jahirul Islam"
 ; dark, so the bar and the log advance together through every step
 ; instead of sitting still and then jumping at the end.
 !define MUI_INSTFILESPAGE_PROGRESSBAR "smooth"
-ShowInstDetails show
+ShowInstDetails nevershow
 ShowUninstDetails show
 
 !insertmacro MUI_PAGE_WELCOME
