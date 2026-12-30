@@ -282,3 +282,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Study IDM every option placement before next build.
 - Manager header bottom colour blend cut, fix.
 - Video merging size grows beyond total (18GB/20GB), percent stuck 99.9.
+- Download folder: icon only instead of Change text, beside path.
