@@ -1220,6 +1220,7 @@ type updateInfo struct {
 	UpdateAvailable bool             `json:"updateAvailable"`
 	ReleaseURL      string           `json:"releaseUrl,omitempty"`
 	PublishedAt     string           `json:"publishedAt,omitempty"`
+	Notes           string           `json:"notes,omitempty"`
 	Assets          []map[string]any `json:"assets,omitempty"`
 	Note            string           `json:"note,omitempty"`
 	CheckedAt       string           `json:"checkedAt"`
@@ -1259,6 +1260,7 @@ func checkForUpdate(force bool) updateInfo {
 					TagName     string `json:"tag_name"`
 					HTMLURL     string `json:"html_url"`
 					PublishedAt string `json:"published_at"`
+					Body        string `json:"body"`
 					Assets      []struct {
 						Name string `json:"name"`
 						URL  string `json:"browser_download_url"`
@@ -1269,6 +1271,7 @@ func checkForUpdate(force bool) updateInfo {
 					info.LatestVersion = strings.TrimPrefix(rel.TagName, "v")
 					info.ReleaseURL = rel.HTMLURL
 					info.PublishedAt = rel.PublishedAt
+					info.Notes = rel.Body
 					info.UpdateAvailable = compareVersions(info.LatestVersion, version) > 0
 					for _, a := range rel.Assets {
 						info.Assets = append(info.Assets, map[string]any{"name": a.Name, "url": a.URL, "size": a.Size})
