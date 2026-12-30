@@ -267,3 +267,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Release channels (30 Dec 2026): Alpha = Jahirul test only, never GitHub. Beta = Mainul test + GitHub. Stable later.
 - Remove maximize button: only minimize + close. Chrome app window cannot do this; needs native window wrapper.
 - Download folder: click to change with folder picker, not text typing.
+- Remove Check for updates from Settings (already in 3-dot menu).
