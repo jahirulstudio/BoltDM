@@ -278,3 +278,4 @@ Mainul suggested Rust (trend, apps faster). Jahirul: note it, no move without hi
 - Setup installer required, portable exe not acceptable.
 - Installer must not show extract/log details like other apps.
 - Download folder Change button beside path, same row.
+- Settings Back button beside Save settings at bottom, not header.
