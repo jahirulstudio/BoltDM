@@ -23,7 +23,8 @@ Get the latest Beta from [Releases](https://github.com/jahirulstudio/BoltDM/rele
 
 ## Feedback
 
-Telegram: [@jahirulstudio](https://t.me/jahirulstudio)
+Feedback / Bug report: [Telegram group](https://t.me/+Bv2NO_8MDz1hYjk1)
+Developer: [@jahirulstudio](https://t.me/jahirulstudio)
 Issues: [GitHub Issues](https://github.com/jahirulstudio/BoltDM/issues)
 
 ## Developer
