@@ -1,5 +1,8 @@
 # BoltDM
 
+> **This project has moved to [QuantaDM Beta](https://github.com/jahirulstudio/QuantaDM) and is no longer updated.**
+> BoltDM stays public for reference. Please use QuantaDM for the latest version.
+
 A fast download manager for Windows: segmented downloads, instant browser link capture, pause and resume, video download, and a clean glass interface.
 
 ## Download
